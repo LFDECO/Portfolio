@@ -20,6 +20,7 @@
     href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=8">
+  <link rel="stylesheet" href="styles-motion.css?v=2">
 </head>
 
 <body>
@@ -32,7 +33,26 @@
         <a href="#projects">Projects</a>
         <a href="#record">Record</a>
         <a href="https://github.com/LFDECO" target="_blank" rel="noopener">GitHub</a>
-        <a class="btn btn-quiet" href="mailto:sbhaduri2910@gmail.com">Email me</a>
+        <div class="origin-menu" data-origin-menu>
+          <button type="button" class="btn btn-quiet origin-menu-trigger mono" data-origin-trigger aria-haspopup="true" aria-expanded="false">Index<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="origin-menu-panel" data-origin-panel hidden>
+            <a href="#about">About</a>
+            <a href="#research">Research</a>
+            <a href="#projects">Projects</a>
+            <a href="#record">Record</a>
+            <a href="#contact">Contact</a>
+            <hr class="origin-menu-sep">
+            <button type="button" class="origin-menu-action" data-copy-email="sbhaduri2910@gmail.com">
+              <span>Copy email</span><span class="mono" data-copy-status>sbhaduri2910</span>
+            </button>
+            <a href="assets/Siddhartha_Bhaduri_Resume.pdf" target="_blank" rel="noopener">Résumé (PDF)</a>
+            <div class="origin-menu-switch-row">
+              <label for="bench-grid-switch">Optical grid</label>
+              <button type="button" role="switch" class="squash-switch" id="bench-grid-switch" aria-checked="true" data-squash-switch><span class="squash-knob"></span></button>
+            </div>
+          </div>
+        </div>
+        <a class="btn btn-quiet" href="mailto:sbhaduri2910@gmail.com" data-magnetic>Email me</a>
       </nav>
       <details class="menu">
         <summary aria-label="Menu">
@@ -50,6 +70,7 @@
         </div>
       </details>
     </div>
+    <div class="scroll-vernier" id="scroll-vernier" aria-hidden="true"><span class="scroll-vernier-fill"></span></div>
   </header>
 
   <main id="top">
@@ -67,16 +88,16 @@
           terahertz imaging.
         </p>
         <div class="actions">
-          <a class="btn btn-primary" href="#about" data-reveal>About me<svg class="icon icon-sm icon-down"
+          <a class="btn btn-primary" href="#about" data-reveal data-magnetic>About me<svg class="icon icon-sm icon-down"
               viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 5v14M6 13l6 6 6-6" />
             </svg></a>
-          <a class="btn btn-secondary" href="#research" data-reveal>Explore research<svg class="icon icon-sm icon-down"
+          <a class="btn btn-secondary" href="#research" data-reveal data-magnetic>Explore research<svg class="icon icon-sm icon-down"
               viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 5v14M6 13l6 6 6-6" />
             </svg></a>
           <a class="btn btn-secondary" href="assets/Siddhartha_Bhaduri_Resume.pdf" target="_blank" rel="noopener"
-            data-reveal>Résumé (PDF)</a>
+            data-reveal data-magnetic>Résumé (PDF)</a>
         </div>
       </div>
 
@@ -223,6 +244,7 @@
               </div>
               <canvas id="scan" width="460" height="460" hidden></canvas>
               <div class="scale-bar" aria-hidden="true" hidden><span></span>10 mm</div>
+              <div class="velocity-bubble mono" id="thz-probe-bubble" hidden aria-hidden="true">x 23 · y 23 · 0.50</div>
             </div>
             <figcaption>
               <span class="mono">Fig. 1</span>
@@ -354,10 +376,22 @@
     <section id="projects" class="section wrap">
       <div class="section-head" data-reveal>
         <h2>Projects</h2>
+        <div class="section-tools">
+          <span class="mono readout" id="project-filter-count" aria-live="polite">3 / 3 systems</span>
+          <div class="search-expand" data-search-expand>
+            <button type="button" class="search-expand-toggle" data-search-toggle aria-label="Filter projects" aria-expanded="false" aria-controls="project-filter-input">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            </button>
+            <input type="search" id="project-filter-input" class="search-expand-input mono" placeholder="Filter stack… (/)" aria-label="Filter projects by keyword or stack" tabindex="-1" autocomplete="off">
+            <button type="button" class="search-expand-clear" data-search-clear aria-label="Clear filter" hidden>
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
       </div>
 
       <ul class="projects">
-        <li class="project" data-reveal>
+        <li class="project" data-reveal data-tags="rag retrieval python numpy sentencetransformers pypdf langchain cosine">
           <div class="project-head">
             <h3>RAG From Scratch</h3>
             <span class="mono date">2026 – present</span>
@@ -370,10 +404,28 @@
             harness benchmarking retrieval latency, indexing overhead and semantic precision against
             LangChain abstractions.
           </p>
+          <figure class="project-stage" id="rag-figure" aria-label="Interactive 384-D RAG cosine retrieval manifold">
+            <div class="stage-top">
+              <div class="segmented" role="tablist" aria-label="RAG query presets">
+                <button type="button" role="tab" data-rag-query="0" aria-selected="true">THz voids</button>
+                <button type="button" role="tab" data-rag-query="1" aria-selected="false">Cosine store</button>
+                <button type="button" role="tab" data-rag-query="2" aria-selected="false">Grounding</button>
+              </div>
+              <div class="btn-progress-slot">
+                <button type="button" class="btn-progress mono" id="rag-run-btn" data-btn-progress data-done-label="14.2 ms · Top-3"><span class="btn-progress-label">Run benchmark</span><span class="btn-progress-track" aria-hidden="true"><span class="btn-progress-fill"></span></span></button>
+              </div>
+              <span class="readout mono" id="rag-readout" aria-live="polite">384-D · 28 chunks · cos 0.918</span>
+            </div>
+            <div class="project-stage-frame">
+              <canvas id="rag-canvas" class="project-stage-canvas" aria-label="Interactive 384-D RAG cosine retrieval manifold"></canvas>
+            </div>
+            <ul class="rag-results mono" id="rag-results-list" aria-live="polite"></ul>
+            <figcaption><span class="mono">Fig. P1</span> Projected 384-D chunk manifold and 512-token sliding window. Switch query presets or run the retrieval benchmark.</figcaption>
+          </figure>
           <p class="stack">Python, NumPy, SentenceTransformers, pypdf, LangChain</p>
         </li>
 
-        <li class="project" data-reveal>
+        <li class="project" data-reveal data-tags="trident email fraud xgboost imap fastapi networkx phishing">
           <div class="project-head">
             <h3>TRIDENT</h3>
             <span class="mono date">2026</span>
@@ -385,6 +437,21 @@
             Sender–recipient–URL interaction graphs in NetworkX surface cross-email attack patterns,
             served as sub-second threat scoring endpoints through FastAPI.
           </p>
+          <figure class="project-stage" id="trident-figure" aria-label="Interactive NetworkX email fraud graph">
+            <div class="stage-top">
+              <div class="stage-controls-inline">
+                <label class="switch-label mono" for="trident-isolate-switch">Isolate cluster<button type="button" role="switch" class="squash-switch" id="trident-isolate-switch" aria-checked="false" data-squash-switch><span class="squash-knob"></span></button></label>
+                <button type="button" class="hold-btn mono" id="trident-quarantine-btn" data-hold-confirm data-hold-ms="900" data-confirmed-label="Quarantined"><span class="hold-btn-fill" aria-hidden="true"></span><span class="hold-btn-label">Hold to quarantine</span></button>
+                <button type="button" class="btn-link-quiet mono" id="trident-restore-btn" hidden>Restore cluster</button>
+              </div>
+              <span class="readout mono" id="trident-readout" aria-live="polite">19 nodes · 5 flagged · score 0.94</span>
+            </div>
+            <div class="project-stage-frame" id="trident-stage-frame">
+              <canvas id="trident-canvas" class="project-stage-canvas" aria-label="Interactive NetworkX email fraud graph"></canvas>
+              <div class="velocity-bubble mono" id="trident-probe-bubble" hidden aria-hidden="true">spoof-mx02 · 0.94</div>
+            </div>
+            <figcaption><span class="mono">Fig. P2</span> Directed Sender–Recipient–URL graph. Drag the probe puck across nodes or hold 0.9 s to quarantine the flagged ring.</figcaption>
+          </figure>
           <p class="stack">
             Python, XGBoost, IMAP, FastAPI, NetworkX ·
             <a class="link" href="https://github.com/maurya-aryan/Trident-AI-Fraud-Detection-Engine" target="_blank"
@@ -394,7 +461,7 @@
           </p>
         </li>
 
-        <li class="project" data-reveal>
+        <li class="project" data-reveal data-tags="portfolio.ai stock market trading typescript react node trpc mysql drizzle">
           <div class="project-head">
             <h3>Portfolio.Ai</h3>
             <span class="mono date">2026</span>
@@ -405,6 +472,20 @@
             normalized MySQL position tracking, type-safe end to end through tRPC and
             Drizzle ORM pipelines.
           </p>
+          <figure class="project-stage" id="market-figure" aria-label="Interactive streaming order book and tick trace">
+            <div class="stage-top">
+              <div class="segmented" role="tablist" aria-label="Market view modes">
+                <button type="button" role="tab" data-market-mode="stream" aria-selected="true">Tick + Depth</button>
+                <button type="button" role="tab" data-market-mode="ladder" aria-selected="false">Order book</button>
+              </div>
+              <label class="switch-label mono" for="market-match-switch">Auto-match<button type="button" role="switch" class="squash-switch" id="market-match-switch" aria-checked="true" data-squash-switch><span class="squash-knob"></span></button></label>
+              <span class="readout mono" id="market-readout" aria-live="polite">mid 184.42 · spread 0.02 · tRPC 3.8 ms</span>
+            </div>
+            <div class="project-stage-frame">
+              <canvas id="market-canvas" class="project-stage-canvas" aria-label="Interactive streaming order book and tick trace"></canvas>
+            </div>
+            <figcaption><span class="mono">Fig. P3</span> Simulated streaming tick trace and limit depth ladder via tRPC and Drizzle ORM.</figcaption>
+          </figure>
           <p class="stack">
             TypeScript, React 19, Node.js, tRPC, MySQL, Drizzle ORM ·
             <a class="link" href="https://github.com/LFDECO/investment-portfolio-system" target="_blank"
@@ -414,6 +495,7 @@
           </p>
         </li>
       </ul>
+      <p class="projects-empty mono" id="projects-empty" hidden>No matching systems · <button type="button" class="btn-link-quiet mono" id="projects-filter-reset">Reset filter</button></p>
     </section>
 
     <!-- Record -->
@@ -504,17 +586,37 @@
   </main>
 
   <button type="button" class="scroll-top-btn mono" id="scroll-top" aria-label="Scroll back to top" aria-hidden="true"
-    tabindex="-1"><svg class="icon icon-sm icon-up" viewBox="0 0 24 24" aria-hidden="true">
+    tabindex="-1" data-magnetic><svg class="icon icon-sm icon-up" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M12 19V5M6 11l6-6 6 6" />
     </svg><span>Top</span></button>
 
   <footer class="site-footer wrap">
-    <span>© 2026 Siddhartha Bhaduri</span>
+    <div class="colophon-row">
+      <span>© 2026 Siddhartha Bhaduri</span>
+      <button type="button" class="liquid-heart-btn mono" id="liquid-heart" aria-pressed="false" aria-label="Appreciate portfolio">
+        <svg class="liquid-heart-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <defs>
+            <clipPath id="heart-vessel-clip">
+              <path d="M12 20.6C12 20.6 3.5 15.1 3.5 9.2A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.5 2.8c0 5.9-8.5 11.4-8.5 11.4Z"/>
+            </clipPath>
+          </defs>
+          <g clip-path="url(#heart-vessel-clip)">
+            <path class="liquid-heart-wave-back" d="M0 24 H24 V24 H0 Z"/>
+            <path class="liquid-heart-wave-front" d="M0 24 H24 V24 H0 Z"/>
+          </g>
+          <path class="liquid-heart-outline" d="M12 20.6C12 20.6 3.5 15.1 3.5 9.2A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.5 2.8c0 5.9-8.5 11.4-8.5 11.4Z"/>
+        </svg>
+        <span class="liquid-heart-text">Appreciate</span>
+        <span class="liquid-heart-count" id="liquid-heart-count">42</span>
+      </button>
+    </div>
   </footer>
 
-  <script src="script.js?v=7"></script>
+  <script src="script.js?v=8"></script>
   <script type="module" src="js/scene-hero.js"></script>
   <script type="module" src="js/scene-research.js"></script>
+  <script type="module" src="js/ui-physics.js"></script>
+  <script type="module" src="js/scene-projects.js"></script>
 </body>
 
 </html>

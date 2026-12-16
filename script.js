@@ -22,6 +22,8 @@
   // 2. Simulated THz raster scan + 3D/2D mode switching inside #thz-figure
   const thzFigure = document.getElementById("thz-figure");
   const thz3d = document.getElementById("thz-3d");
+  const scanFrame = thzFigure ? thzFigure.querySelector(".scan-frame") : null;
+  const thzProbeBubble = document.getElementById("thz-probe-bubble");
   const canvas = document.getElementById("scan");
   const readout = document.getElementById("readout");
   const scaleBar = thzFigure ? thzFigure.querySelector(".scale-bar") : document.querySelector(".scale-bar");
@@ -154,11 +156,50 @@
     const initialTab = tabs.find(b => b.getAttribute("aria-selected") === "true");
     let activeMode = initialTab ? initialTab.dataset.band : "3d-specimen";
     let current2d = data[activeMode] ? activeMode : "fused";
-    let hasSwept2d = false;
+    let prev2d = data[activeMode] ? activeMode : null;
     let sweepToken = 0;
+    let isAnimatingTransition = false;
+    let hoverCellX = -1;
+    let hoverCellY = -1;
     const cell = canvas.width / N;
+    let thzProbe = null;
+    let lastProbeX = NaN;
+    let lastProbeY = NaN;
 
-    function draw(rows = N) {
+    const getThzProbe = () => {
+      if (!thzProbe && scanFrame && thzProbeBubble && window.PortfolioMotion?.attachVelocityTilt) {
+        thzProbe = window.PortfolioMotion.attachVelocityTilt(scanFrame, thzProbeBubble);
+      }
+      return thzProbe;
+    };
+    getThzProbe();
+    document.addEventListener("portfolio:motion-ready", () => {
+      getThzProbe();
+    }, { once: true });
+
+    function drawReticle() {
+      if (hoverCellX < 0 || hoverCellY < 0 || hoverCellX >= N || hoverCellY >= N) return;
+      const rx = hoverCellX * cell;
+      const ry = hoverCellY * cell;
+      const cx = rx + cell * 0.5;
+      const cy = ry + cell * 0.5;
+      ctx.save();
+      ctx.strokeStyle = "rgba(238, 236, 230, 0.16)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, cy);
+      ctx.lineTo(canvas.width, cy);
+      ctx.moveTo(cx, 0);
+      ctx.lineTo(cx, canvas.height);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(247, 244, 236, 0.92)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(rx + 0.5, ry + 0.5, cell - 1, cell - 1);
+      ctx.restore();
+    }
+
+    function draw(rows = N, outlineAlpha = 1) {
       if (!ctx || !data[current2d]) return;
       const { a, lo, hi } = data[current2d];
       ctx.fillStyle = "#090b0d";
@@ -168,11 +209,14 @@
         ctx.fillStyle = `rgb(${r},${g},${b})`;
         ctx.fillRect(x * cell, y * cell, cell, cell);
       }
-      if (current2d === "fused" && rows === N) drawOutline();
+      if (current2d === "fused" && rows === N) drawOutline(outlineAlpha);
+      if (rows === N) drawReticle();
     }
 
-    function drawOutline() {
-      ctx.strokeStyle = "rgba(247, 244, 236, 0.95)";
+    function drawOutline(alpha = 1) {
+      if (alpha <= 0) return;
+      ctx.save();
+      ctx.strokeStyle = `rgba(247, 244, 236, ${(0.95 * alpha).toFixed(3)})`;
       ctx.lineWidth = 2;
       ctx.beginPath();
       const m = (x, y) => (x >= 0 && y >= 0 && x < N && y < N ? mask[y * N + x] : 0);
@@ -185,19 +229,80 @@
         if (!m(x + 1, y)) { ctx.moveTo(px + cell, py); ctx.lineTo(px + cell, py + cell); }
       }
       ctx.stroke();
+      ctx.restore();
     }
 
-    function sweep() {
+    function drawTransitionFrame(fromKey, toKey, sweepRow, scanBarY, showScanBar) {
+      if (!ctx || !data[toKey]) return;
+      const toBand = data[toKey];
+      const fromBand = fromKey && data[fromKey] ? data[fromKey] : null;
+      ctx.fillStyle = "#090b0d";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      for (let y = 0; y < N; y++) {
+        if (y <= sweepRow) {
+          for (let x = 0; x < N; x++) {
+            const [r, g, b] = cmap((toBand.a[y * N + x] - toBand.lo) / (toBand.hi - toBand.lo));
+            ctx.fillStyle = `rgb(${r},${g},${b})`;
+            ctx.fillRect(x * cell, y * cell, cell, cell);
+          }
+        } else if (fromBand) {
+          for (let x = 0; x < N; x++) {
+            const [r, g, b] = cmap((fromBand.a[y * N + x] - fromBand.lo) / (fromBand.hi - fromBand.lo));
+            ctx.fillStyle = `rgb(${r},${g},${b})`;
+            ctx.fillRect(x * cell, y * cell, cell, cell);
+          }
+        }
+      }
+
+      if (showScanBar) {
+        const barY = Math.max(0, Math.min(canvas.height - 2, scanBarY));
+        ctx.fillStyle = "rgba(234, 146, 100, 0.9)";
+        ctx.fillRect(0, barY, canvas.width, 2);
+        ctx.fillStyle = "rgba(247, 233, 200, 0.72)";
+        ctx.fillRect(0, barY, canvas.width, 1);
+      }
+
+      drawReticle();
+    }
+
+    function sweepTransition(fromKey, toKey) {
       const token = ++sweepToken;
-      if (prefersReducedMotion()) { draw(); return; }
-      const start = performance.now(), dur = 1100;
+      if (prefersReducedMotion()) {
+        isAnimatingTransition = false;
+        draw(N, 1);
+        return;
+      }
+
+      isAnimatingTransition = true;
+      const start = performance.now();
+      const wipeDur = 380;
+      const outlineDur = toKey === "fused" ? 180 : 0;
+
       const step = now => {
         if (token !== sweepToken) return;
-        const t = Math.min(1, (now - start) / dur);
-        const e = 1 - Math.pow(1 - t, 3);
-        draw(Math.max(1, Math.round(e * N)));
-        if (t < 1) requestAnimationFrame(step);
+        const elapsed = now - start;
+        if (elapsed < wipeDur) {
+          const t = Math.min(1, elapsed / wipeDur);
+          const e = 1 - Math.pow(1 - t, 3);
+          const sweepRow = Math.min(N - 1, Math.floor(e * N));
+          const scanBarY = e * canvas.height;
+          drawTransitionFrame(fromKey, toKey, sweepRow, scanBarY, t > 0 && t < 1);
+          requestAnimationFrame(step);
+          return;
+        }
+
+        if (outlineDur > 0 && elapsed < wipeDur + outlineDur) {
+          const ot = Math.min(1, (elapsed - wipeDur) / outlineDur);
+          draw(N, ot);
+          requestAnimationFrame(step);
+          return;
+        }
+
+        isAnimatingTransition = false;
+        draw(N, 1);
       };
+
       requestAnimationFrame(step);
     }
 
@@ -218,20 +323,30 @@
       if (thz3d) thz3d.hidden = !is3d;
       canvas.hidden = is3d;
       if (scaleBar) scaleBar.hidden = is3d;
+      if (is3d) {
+        isAnimatingTransition = false;
+        prev2d = null;
+        hoverCellX = -1;
+        hoverCellY = -1;
+        lastProbeX = NaN;
+        lastProbeY = NaN;
+        getThzProbe()?.setVisible(false);
+      }
 
       if (readout) {
         readout.textContent = IDLE_READOUT[mode] || IDLE_READOUT["3d-specimen"];
       }
 
       if (!is3d && data[mode]) {
+        const fromKey = prev2d;
         current2d = mode;
+        prev2d = mode;
         sizeScale();
         requestAnimationFrame(sizeScale);
-        if (!hasSwept2d) {
-          hasSwept2d = true;
-          sweep();
+        if (fromKey !== mode) {
+          sweepTransition(fromKey, mode);
         } else {
-          draw();
+          draw(N, 1);
         }
       }
 
@@ -249,24 +364,57 @@
       selectMode(next.dataset.band);
     }));
 
-    canvas.addEventListener("mousemove", e => {
+    const handleScanPointerMove = e => {
       if (canvas.hidden || !data[current2d]) return;
       const r = canvas.getBoundingClientRect();
       if (!r.width || !r.height) return;
       const x = Math.floor(((e.clientX - r.left) / r.width) * N);
       const y = Math.floor(((e.clientY - r.top) / r.height) * N);
       if (x < 0 || y < 0 || x >= N || y >= N) return;
+      const cellChanged = x !== hoverCellX || y !== hoverCellY;
+      hoverCellX = x;
+      hoverCellY = y;
+      if (cellChanged && !isAnimatingTransition) {
+        draw(N, 1);
+      }
       const v = data[current2d].a[y * N + x];
       const label = current2d === "fused" ? "norm" : "refl";
       if (readout) {
         readout.textContent = `x ${String(x).padStart(2, "0")} mm  y ${String(y).padStart(2, "0")} mm  ${label} ${v.toFixed(3)}`;
       }
-    });
-    canvas.addEventListener("mouseleave", () => {
+      const probe = getThzProbe();
+      if (probe && scanFrame) {
+        const frameRect = scanFrame.getBoundingClientRect();
+        const localX = e.clientX - frameRect.left;
+        const localY = e.clientY - frameRect.top;
+        if (localX !== lastProbeX || localY !== lastProbeY) {
+          lastProbeX = localX;
+          lastProbeY = localY;
+          probe.setVisible(true);
+          probe.setText(`x ${String(x).padStart(2, "0")} · y ${String(y).padStart(2, "0")} · ${v.toFixed(2)}`);
+          probe.updateFromPointer(localX, localY);
+        }
+      }
+    };
+    canvas.addEventListener("pointermove", handleScanPointerMove);
+    canvas.addEventListener("mousemove", handleScanPointerMove);
+
+    const handleScanPointerLeave = () => {
+      const hadHover = hoverCellX >= 0 || hoverCellY >= 0;
+      hoverCellX = -1;
+      hoverCellY = -1;
+      lastProbeX = NaN;
+      lastProbeY = NaN;
+      getThzProbe()?.setVisible(false);
+      if (hadHover && !canvas.hidden && !isAnimatingTransition) {
+        draw(N, 1);
+      }
       if (!canvas.hidden && readout) {
         readout.textContent = IDLE_READOUT[activeMode] || IDLE_READOUT["350"];
       }
-    });
+    };
+    canvas.addEventListener("pointerleave", handleScanPointerLeave);
+    canvas.addEventListener("mouseleave", handleScanPointerLeave);
 
     window.addEventListener("resize", sizeScale);
     selectMode(activeMode, { emit: false });
@@ -371,6 +519,7 @@
       entries.forEach(entry => {
         if (entry.isIntersecting) return;
         const el = entry.target;
+        if (!el.closest(".hero")) return;
         if (el.closest("[hidden]")) return;
         if (initialCascadePending && initialVisibleSet.has(el)) return;
 
@@ -469,6 +618,28 @@
     const activitySection = document.getElementById("activity");
     const activityList = document.getElementById("activity-list");
     if (!activitySection || !activityList) return;
+
+    activitySection.hidden = false;
+    if (window.PortfolioMotion?.renderSkeletonRows) {
+      window.PortfolioMotion.renderSkeletonRows(activityList, 3);
+    } else {
+      const skelFrag = document.createDocumentFragment();
+      for (let i = 0; i < 3; i++) {
+        const li = document.createElement("li");
+        li.className = "skeleton-row skeleton-row-activity";
+        li.setAttribute("aria-hidden", "true");
+        const s1 = document.createElement("span");
+        s1.className = "skeleton-bar skeleton-bar-sm";
+        const s2 = document.createElement("span");
+        s2.className = "skeleton-bar skeleton-bar-md";
+        const s3 = document.createElement("span");
+        s3.className = "skeleton-bar skeleton-bar-xs";
+        li.append(s1, s2, s3);
+        skelFrag.appendChild(li);
+      }
+      activityList.replaceChildren(skelFrag);
+    }
+    registerDynamicReveals(activitySection);
 
     const DEFAULT_WINDOW_DAYS = 90;
     const CACHE_TTL_MS = 5 * 60 * 1000;
@@ -816,6 +987,7 @@
 
     if (!items.length) {
       activitySection.hidden = true;
+      activityList.replaceChildren();
       return;
     }
 
@@ -824,8 +996,7 @@
     const frag = document.createDocumentFragment();
     items.slice(0, 8).forEach(item => {
       const li = document.createElement("li");
-      li.className = "activity-item";
-      li.setAttribute("data-reveal", "");
+      li.className = "activity-item is-revealed";
 
       const sourceSpan = document.createElement("span");
       sourceSpan.className = "activity-source";
@@ -859,9 +1030,27 @@
       frag.appendChild(li);
     });
 
-    activityList.replaceChildren(frag);
+    const waitForMotion = () => {
+      if (window.PortfolioMotion?.handoff) return Promise.resolve(window.PortfolioMotion);
+      return new Promise(resolve => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          resolve(window.PortfolioMotion || null);
+        };
+        document.addEventListener("portfolio:motion-ready", finish, { once: true });
+        setTimeout(finish, 400);
+      });
+    };
+
+    const motion = await waitForMotion();
     activitySection.hidden = false;
-    registerDynamicReveals(activitySection);
+    if (motion?.handoff) {
+      motion.handoff(activityList, target => target.replaceChildren(frag));
+    } else {
+      activityList.replaceChildren(frag);
+    }
   }
 
   initRecentActivity();
@@ -1237,5 +1426,57 @@
     }, { threshold: 0.15 });
 
     figureLists.forEach(dl => figuresObserver.observe(dl));
+  }
+
+  // 8. Projects keyword/stack filter (driven by Search Expand in #projects)
+  const projectItems = [...document.querySelectorAll(".projects .project")];
+  const projectFilterCount = document.getElementById("project-filter-count");
+  const projectsEmpty = document.getElementById("projects-empty");
+  const projectsFilterReset = document.getElementById("projects-filter-reset");
+  const projectFilterInput = document.getElementById("project-filter-input");
+
+  if (projectItems.length) {
+    const applyProjectFilter = rawQuery => {
+      const query = String(rawQuery || "").trim().toLowerCase();
+      const terms = query ? query.split(/\s+/) : [];
+      let shown = 0;
+
+      projectItems.forEach(li => {
+        const haystack = `${li.dataset.tags || ""} ${li.textContent || ""}`.toLowerCase();
+        const matched = terms.length === 0 || terms.every(term => haystack.includes(term));
+        const wasHidden = li.hidden;
+        li.hidden = !matched;
+        if (matched) {
+          shown++;
+          li.classList.add("is-revealed");
+          if (wasHidden) {
+            window.PortfolioMotion?.refreshSegmented?.(li);
+          }
+        }
+      });
+
+      if (projectFilterCount) {
+        projectFilterCount.textContent = `${shown} / ${projectItems.length} systems`;
+      }
+      if (projectsEmpty) {
+        projectsEmpty.hidden = shown > 0;
+      }
+    };
+
+    document.addEventListener("projects:filter", e => {
+      applyProjectFilter(e.detail?.query ?? "");
+    });
+
+    if (projectsFilterReset) {
+      projectsFilterReset.addEventListener("click", () => {
+        if (projectFilterInput) {
+          projectFilterInput.value = "";
+          projectFilterInput.focus();
+        }
+        const clearBtn = document.querySelector("[data-search-clear]");
+        if (clearBtn) clearBtn.hidden = true;
+        document.dispatchEvent(new CustomEvent("projects:filter", { detail: { query: "" } }));
+      });
+    }
   }
 })();
