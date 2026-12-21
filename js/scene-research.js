@@ -1669,46 +1669,48 @@ function initThzStage() {
 
 function getPlatePalette(band) {
   if (band.group === "rgb") {
+    const isBlue = band.index === 1;
+    const isGreen = band.index === 2;
     return {
-      color: band.index === 2 ? PALETTE.accentLight : band.index === 3 ? PALETTE.copperGlow : PALETTE.accent,
-      emissive: PALETTE.accentLight,
-      baseEmissive: 0.32,
-      edge: PALETTE.copperGlow,
-      opacity: 0.62,
+      color: isBlue ? 0x265c8c : isGreen ? 0x246652 : 0xa34324,
+      emissive: isBlue ? 0x1d4ed8 : isGreen ? 0x10b981 : PALETTE.accentLight,
+      baseEmissive: 0.26,
+      edge: isBlue ? 0x60a5fa : isGreen ? 0x34d399 : PALETTE.copperGlow,
+      opacity: 0.64,
     };
   }
   if (band.group === "red-edge") {
     return {
-      color: 0x463a35,
-      emissive: PALETTE.accent,
-      baseEmissive: 0.11,
+      color: 0x5c342c,
+      emissive: 0xb45309,
+      baseEmissive: 0.14,
       edge: PALETTE.copperGlow,
-      opacity: 0.48,
+      opacity: 0.52,
     };
   }
   if (band.group === "nir") {
     return {
-      color: 0x2c3038,
-      emissive: 0x15181d,
-      baseEmissive: 0.08,
-      edge: 0xb3b7bf,
-      opacity: 0.46,
+      color: 0x3b2e58,
+      emissive: 0x6d28d9,
+      baseEmissive: 0.12,
+      edge: 0xc4b5fd,
+      opacity: 0.50,
     };
   }
   if (band.group === "coastal") {
     return {
-      color: 0x323740,
-      emissive: 0x15181d,
-      baseEmissive: 0.09,
-      edge: 0xb3b7bf,
-      opacity: 0.48,
+      color: 0x254866,
+      emissive: 0x0284c7,
+      baseEmissive: 0.14,
+      edge: 0x67e8f9,
+      opacity: 0.54,
     };
   }
   return {
-    color: 0x23272f,
-    emissive: 0x15181d,
-    baseEmissive: 0.09,
-    edge: 0x8a909a,
+    color: 0x1e3a42,
+    emissive: 0x0f766e,
+    baseEmissive: 0.11,
+    edge: 0x5eead4,
     opacity: 0.54,
   };
 }

@@ -74,7 +74,7 @@ import { THREE, PALETTE, createStage, prefersReducedMotion } from "./three-core.
       pmrem.compileEquirectangularShader();
 
       const envScene = new THREE.Scene();
-      envScene.background = new THREE.Color(0x090b0d);
+      envScene.background = new THREE.Color(0x0d1322);
 
       const panelGeo = new THREE.PlaneGeometry(1, 1);
       const mats = [];
@@ -92,9 +92,10 @@ import { THREE, PALETTE, createStage, prefersReducedMotion } from "./three-core.
         envScene.add(mesh);
       };
 
-      // Warm overhead softbox, copper rim card, neutral graphite studio fill
+      // Warm overhead softbox, copper rim card, cyan-cobalt spectral fill, neutral graphite fill
       addPanel(PALETTE.cream, 3.1, [4.5, 5.5, 4.0], [5.5, 4.0], [0, 0, 0]);
       addPanel(PALETTE.copperGlow, 3.0, [-5.5, 2.2, -3.5], [5.0, 4.2], [0, 0, 0]);
+      addPanel(0x38bdf8, 1.55, [5.2, 0.6, -2.6], [4.6, 3.6], [0, 0, 0]);
       addPanel(0x98a8bc, 1.75, [-4.8, -1.0, 4.2], [4.5, 4.0], [0, 0, 0]);
       addPanel(PALETTE.accentLight, 2.0, [3.2, -3.5, -4.2], [4.0, 3.0], [0, 0, 0]);
 
@@ -131,7 +132,7 @@ import { THREE, PALETTE, createStage, prefersReducedMotion } from "./three-core.
     return tex;
   }
 
-  /** Subtle radial copper under-glow disc for anchoring the datum plane. */
+  /** Subtle radial vermilion-amber core fading to spectral cyan rim for anchoring the datum plane. */
   function createDatumGlowTexture() {
     const size = 128;
     const c = document.createElement("canvas");
@@ -140,9 +141,10 @@ import { THREE, PALETTE, createStage, prefersReducedMotion } from "./three-core.
     const ctx = c.getContext("2d");
     const half = size / 2;
     const grad = ctx.createRadialGradient(half, half, 2, half, half, half);
-    grad.addColorStop(0.0, "rgba(232, 166, 94, 0.28)");
-    grad.addColorStop(0.45, "rgba(164, 70, 29, 0.11)");
-    grad.addColorStop(1.0, "rgba(9, 11, 13, 0.0)");
+    grad.addColorStop(0.0, "rgba(244, 152, 82, 0.36)");
+    grad.addColorStop(0.38, "rgba(207, 103, 52, 0.20)");
+    grad.addColorStop(0.72, "rgba(56, 189, 248, 0.14)");
+    grad.addColorStop(1.0, "rgba(13, 19, 34, 0.0)");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
     const tex = new THREE.CanvasTexture(c);

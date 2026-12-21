@@ -467,6 +467,9 @@ export function createStage(container, options = {}) {
     }
   }
 
+  renderer.domElement.__threeRender = () => renderOnce(false);
+  container.__threeStage = renderer;
+
   return {
     isSupported: true,
     scene,

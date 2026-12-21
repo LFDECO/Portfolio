@@ -78,6 +78,26 @@ function traceRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+function paintChromaticChamber(ctx, width, height, topColor, bottomColor, glows) {
+  const bg = ctx.createLinearGradient(0, 0, width * 0.25, height);
+  bg.addColorStop(0, topColor);
+  bg.addColorStop(1, bottomColor);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, width, height);
+
+  for (let i = 0; i < glows.length; i++) {
+    const g = glows[i];
+    const cx = width * g.x;
+    const cy = height * g.y;
+    const r = Math.max(width, height) * g.r;
+    const rg = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    rg.addColorStop(0, g.color);
+    rg.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, width, height);
+  }
+}
+
 function drawMicroPill(ctx, text, anchorX, centerY, opts = {}) {
   const fontSize = opts.fontSize ?? 10;
   const weight = opts.fontWeight ?? 400;
@@ -101,11 +121,12 @@ function drawMicroPill(ctx, text, anchorX, centerY, opts = {}) {
   const boxY = centerY - boxH * 0.5;
 
   traceRoundedRect(ctx, boxX, boxY, boxW, boxH, opts.radius ?? 3.5);
-  ctx.fillStyle = opts.bg ?? "rgba(9, 11, 13, 0.86)";
+  ctx.fillStyle = opts.bg ?? "rgba(7, 10, 18, 0.9)";
   ctx.fill();
 
-  if (opts.border) {
-    ctx.strokeStyle = opts.border;
+  const borderColor = opts.border ?? "rgba(238, 236, 230, 0.14)";
+  if (borderColor) {
+    ctx.strokeStyle = borderColor;
     ctx.lineWidth = 1;
     ctx.stroke();
   }
@@ -516,9 +537,9 @@ function initRagVisual() {
   // (Cluster 1 positioned clear of top-right 32-bar L2 signature barcode)
   const rng = createPrng(202604);
   const CLUSTER_CENTERS = [
-    { x: 0.27, y: 0.31, label: "THz / Physics" },
-    { x: 0.64, y: 0.35, label: "NumPy / Store" },
-    { x: 0.48, y: 0.63, label: "Grounding / Eval" },
+    { x: 0.27, y: 0.31, label: "THz / Physics", labelBelow: false },
+    { x: 0.64, y: 0.35, label: "NumPy / Store", labelBelow: false },
+    { x: 0.48, y: 0.63, label: "Grounding / Eval", labelBelow: true },
   ];
 
   const MATCH_CLUSTER_MAP = new Map([
@@ -736,9 +757,9 @@ function initRagVisual() {
 
     ctx.save();
     traceRoundedRect(ctx, boxX, boxY, boxW, boxH, 5);
-    ctx.fillStyle = "rgba(9, 11, 13, 0.84)";
+    ctx.fillStyle = "rgba(7, 11, 22, 0.9)";
     ctx.fill();
-    ctx.strokeStyle = "rgba(238, 236, 230, 0.13)";
+    ctx.strokeStyle = "rgba(147, 197, 253, 0.22)";
     ctx.lineWidth = 1;
     ctx.stroke();
 
@@ -787,9 +808,11 @@ function initRagVisual() {
 
     updateNodeProjections(width, manifoldBottom, reduced);
 
-    // Sunken chamber background + optical coordinate grid
-    ctx.fillStyle = TOKENS.sunken;
-    ctx.fillRect(0, 0, width, height);
+    // Deep sapphire-obsidian chamber background + optical coordinate grid
+    paintChromaticChamber(ctx, width, height, "#0d1528", "#090e1a", [
+      { x: 0.24, y: 0.28, r: 0.52, color: "rgba(59, 130, 246, 0.14)" },
+      { x: 0.78, y: 0.76, r: 0.46, color: "rgba(232, 166, 94, 0.10)" },
+    ]);
 
     ctx.strokeStyle = "rgba(238, 236, 230, 0.04)";
     ctx.lineWidth = 1;
@@ -804,7 +827,8 @@ function initRagVisual() {
     }
     ctx.stroke();
 
-    // Cluster semantic hulls + labels
+    // Cluster semantic hulls + labels (reserve rects for callout de-confliction)
+    const reservedRects = [];
     CLUSTER_CENTERS.forEach((c, idx) => {
       const cx = c.x * width;
       const cy = c.y * manifoldBottom;
@@ -827,7 +851,17 @@ function initRagVisual() {
       ctx.font = `400 9.5px ${FONT_MONO}`;
       ctx.fillStyle = isClusterActive ? TOKENS.accentInk : "rgba(138, 144, 154, 0.78)";
       ctx.textAlign = "center";
-      ctx.fillText(c.label, cx, Math.max(14, cy - manifoldBottom * 0.22));
+      const labelY = c.labelBelow
+        ? Math.min(manifoldBottom - 7, cy + manifoldBottom * 0.22 + 9)
+        : Math.max(14, cy - manifoldBottom * 0.22);
+      ctx.fillText(c.label, cx, labelY);
+      const labelW = ctx.measureText(c.label).width;
+      reservedRects.push({
+        x0: cx - labelW * 0.5 - 4,
+        x1: cx + labelW * 0.5 + 4,
+        y0: labelY - 10,
+        y1: labelY + 4,
+      });
     });
 
     // Intra-cluster k-NN proximity filaments (2.5D manifold mesh)
@@ -867,12 +901,31 @@ function initRagVisual() {
       ctx.setLineDash([2, 3]);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.rotate(-fieldTilt);
-      ctx.font = `400 8.5px ${FONT_MONO}`;
-      ctx.fillStyle = "rgba(234, 146, 100, 0.72)";
-      ctx.textAlign = "left";
-      ctx.fillText(iso.tag, iso.rx * 0.68, -iso.ry * 0.52);
       ctx.restore();
+
+      // Anchor cosine ring tags along the clear bottom centerline with subtle backdrop
+      const tagX = fx;
+      const tagY = clamp(fy + iso.ry, 14, manifoldBottom - 16);
+      ctx.save();
+      ctx.font = `400 8.5px ${FONT_MONO}`;
+      const tagW = ctx.measureText(iso.tag).width;
+      const padX = 3;
+      const padY = 1.5;
+      traceRoundedRect(ctx, tagX - tagW * 0.5 - padX, tagY - 5 - padY, tagW + padX * 2, 10 + padY * 2, 2.5);
+      ctx.fillStyle = "rgba(9, 14, 26, 0.86)";
+      ctx.fill();
+      ctx.fillStyle = "rgba(234, 146, 100, 0.82)";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(iso.tag, tagX, tagY + 0.5);
+      ctx.restore();
+
+      reservedRects.push({
+        x0: tagX - tagW * 0.5 - padX - 2,
+        x1: tagX + tagW * 0.5 + padX + 2,
+        y0: tagY - 7,
+        y1: tagY + 7,
+      });
     });
 
     // Bottom sliding-window token strip geometry (precomputed so optical fibers couple cleanly)
@@ -1098,27 +1151,85 @@ function initRagVisual() {
       }
     });
 
+    // Reserve top-right L2 barcode box so callout pills never collide with it
+    const barcodeW = width < 480 ? 96 : 122;
+    reservedRects.push({
+      x0: width - barcodeW - 16,
+      x1: width,
+      y0: 0,
+      y1: 52,
+    });
+    // Reserve q_vec origin pill region
+    reservedRects.push({
+      x0: ox - 6,
+      x1: ox + 58,
+      y0: oy - 10,
+      y1: oy + 10,
+    });
+
     // Collision-free dark-pill rank callouts for Top-3 & inspected chunks
     callouts.sort((a, b) => a.node.liveY - b.node.liveY);
-    const placedPills = [];
+    const overlapsAny = (r) =>
+      reservedRects.some(
+        (prev) => r.x0 < prev.x1 && r.x1 > prev.x0 && r.y0 < prev.y1 && r.y1 > prev.y0
+      );
+
     callouts.forEach(({ node, isInspect, rank }) => {
       const cos = node.cosByQuery[activeQueryIdx];
       const prefix = rank >= 0 ? `R${rank + 1} ` : "";
       const text = `${prefix}#${formatNodeId(node.id)} ${cos.toFixed(3)}`;
-      const placeLeft = node.liveX > width * 0.64;
-      const anchorX = placeLeft ? node.liveX - 11 : node.liveX + 11;
-      let pillY = clamp(node.liveY, 18, manifoldBottom - 12);
 
-      // Vertical de-confliction against already placed callout pills
-      for (const prev of placedPills) {
-        if (Math.abs(prev.x - anchorX) < 110 && Math.abs(prev.y - pillY) < 16) {
-          pillY = clamp(prev.y + 16.5, 18, manifoldBottom - 10);
+      ctx.font = `500 9.5px ${FONT_MONO}`;
+      const pillW = ctx.measureText(text).width + 10;
+      const pillH = 15.5;
+      const minY = 14;
+      const maxY = manifoldBottom - 11;
+
+      const buildRect = (leftAligned, yCenter) => {
+        const anchorX = leftAligned ? node.liveX - 11 : node.liveX + 11;
+        const bx = clamp(
+          leftAligned ? anchorX - pillW : anchorX,
+          3,
+          Math.max(3, width - pillW - 3)
+        );
+        return {
+          leftAligned,
+          anchorX,
+          yCenter,
+          x0: bx - 1,
+          x1: bx + pillW + 1,
+          y0: yCenter - pillH * 0.5 - 1,
+          y1: yCenter + pillH * 0.5 + 1,
+        };
+      };
+
+      const baseLeft =
+        node.liveX > width * 0.62 || (node.liveX < fx - 32 && node.liveX - 11 - pillW > 2);
+      const preferredOrder = [baseLeft, !baseLeft];
+      let chosen = null;
+
+      // Try preferred side near node Y, then alternate side, checking vertical shifts
+      for (const leftSide of preferredOrder) {
+        const baseY = clamp(node.liveY, minY, maxY);
+        const offsets = [0, 18, -18, 36, -36, 54, -54, 72, -72];
+        for (const dy of offsets) {
+          const yCandidate = clamp(baseY + dy, minY, maxY);
+          const rect = buildRect(leftSide, yCandidate);
+          if (!overlapsAny(rect)) {
+            chosen = rect;
+            break;
+          }
         }
+        if (chosen) break;
       }
-      placedPills.push({ x: anchorX, y: pillY });
 
-      drawMicroPill(ctx, text, anchorX, pillY, {
-        align: placeLeft ? "right" : "left",
+      if (!chosen) {
+        chosen = buildRect(baseLeft, clamp(node.liveY, minY, maxY));
+      }
+      reservedRects.push(chosen);
+
+      drawMicroPill(ctx, text, chosen.anchorX, chosen.yCenter, {
+        align: chosen.leftAligned ? "right" : "left",
         fontSize: 9.5,
         fontWeight: 500,
         color: isInspect ? TOKENS.cream : rank === 0 ? TOKENS.cream : TOKENS.ink,
@@ -1690,8 +1801,11 @@ function initTridentVisual() {
   function drawStage(ctx, { width, height, dt, reduced }) {
     syncSpringPositions(width, height, dt, reduced);
 
-    ctx.fillStyle = TOKENS.sunken;
-    ctx.fillRect(0, 0, width, height);
+    // Deep midnight-crimson chamber background
+    paintChromaticChamber(ctx, width, height, "#161022", "#0b0e18", [
+      { x: 0.74, y: 0.26, r: 0.52, color: "rgba(244, 63, 94, 0.12)" },
+      { x: 0.22, y: 0.78, r: 0.46, color: "rgba(232, 166, 94, 0.10)" },
+    ]);
 
     // Subtle column headers
     const cols = [
@@ -1925,12 +2039,12 @@ function initTridentVisual() {
             ? TOKENS.ink3
             : TOKENS.accentInk
           : TOKENS.ink2,
-        bg: "rgba(9, 11, 13, 0.86)",
+        bg: "rgba(12, 10, 22, 0.9)",
         border: isInspected
-          ? "rgba(247, 233, 200, 0.48)"
+          ? "rgba(247, 233, 200, 0.52)"
           : node.anomalous && qCollapse < 0.5
-          ? "rgba(207, 103, 52, 0.30)"
-          : "rgba(238, 236, 230, 0.08)",
+          ? "rgba(207, 103, 52, 0.36)"
+          : "rgba(238, 236, 230, 0.14)",
         canvasWidth: width,
       });
       ctx.restore();
@@ -2805,8 +2919,11 @@ function initMarketVisual() {
   }
 
   function drawStage(ctx, { width, height, reduced }) {
-    ctx.fillStyle = TOKENS.sunken;
-    ctx.fillRect(0, 0, width, height);
+    // Deep emerald-slate chamber background
+    paintChromaticChamber(ctx, width, height, "#0c1a1e", "#091019", [
+      { x: 0.28, y: 0.24, r: 0.52, color: "rgba(20, 184, 166, 0.13)" },
+      { x: 0.80, y: 0.76, r: 0.48, color: "rgba(56, 189, 248, 0.11)" },
+    ]);
 
     const latest = ticks[ticks.length - 1];
     const subPhase = reduced ? 0 : clamp(tickAccumS / TICK_INTERVAL_S, 0, 1);
