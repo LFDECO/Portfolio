@@ -32,7 +32,7 @@ body.grid-muted::before {
 
 .segmented.has-pill-glide button[aria-selected="true"] {
   background: transparent;
-  color: #ffffff;
+  color: var(--ink-on-solid);
   position: relative;
   z-index: 1;
 }
@@ -111,10 +111,10 @@ body.grid-muted::before {
   flex-direction: column;
   gap: 2px;
   padding: 8px;
-  background: var(--paper-raised);
+  background: var(--paper-solid);
   border: 1px solid var(--line-strong);
   border-radius: var(--r-frame);
-  box-shadow: 0 10px 28px rgba(20, 23, 29, 0.08), 0 2px 6px rgba(20, 23, 29, 0.04);
+  box-shadow: var(--shadow-card);
   transform-origin: var(--origin-x, 50%) var(--origin-y, 0px);
 }
 
@@ -533,8 +533,8 @@ body.grid-muted::before {
 }
 
 .btn-progress:hover:not(.is-running) {
-  background: #f0ede5;
-  border-color: rgba(20, 23, 29, 0.26);
+  background: var(--paper-hover);
+  border-color: var(--line-hover);
 }
 
 .btn-progress.is-running {
@@ -620,7 +620,7 @@ body.grid-muted::before {
 
 .hold-btn:hover:not(:disabled) {
   border-color: var(--accent-ink);
-  background: #f0ede5;
+  background: var(--paper-hover);
 }
 
 .hold-btn.is-holding {
@@ -666,10 +666,10 @@ body.grid-muted::before {
   z-index: 6;
   padding: 4px 8px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.95);
-  border: 1px solid rgba(200, 75, 28, 0.40);
+  background: var(--paper-solid);
+  border: 1px solid var(--accent-border);
   color: var(--ink);
-  box-shadow: 0 6px 18px rgba(20, 23, 29, 0.14);
+  box-shadow: var(--shadow-card);
   font-family: var(--mono);
   font-size: 11px;
   line-height: 1.3;
@@ -715,8 +715,8 @@ body.grid-muted::before {
 
 .liquid-heart-btn:hover {
   color: var(--ink);
-  border-color: rgba(20, 23, 29, 0.26);
-  background: #f0ede5;
+  border-color: var(--line-hover);
+  background: var(--paper-hover);
 }
 
 .liquid-heart-btn:active {
@@ -793,7 +793,7 @@ body.grid-muted::before {
   bottom: 0;
   width: 1px;
   height: 3px;
-  background: rgba(20, 23, 29, 0.18);
+  background: var(--line-strong);
   transform: translateX(-0.5px);
   pointer-events: none;
   transition: background-color 180ms var(--ease-out);
@@ -867,10 +867,8 @@ html.has-reveal .section-head.is-revealed h2 .pull-up-line {
 
 @media (hover: hover) and (pointer: fine) {
   .project:hover {
-    border-color: rgba(20, 23, 29, 0.24);
-    box-shadow:
-      0 14px 34px rgba(20, 23, 29, 0.10),
-      0 3px 10px rgba(20, 23, 29, 0.05);
+    border-color: var(--line-hover);
+    box-shadow: var(--shadow-card);
   }
 }
 
@@ -1032,7 +1030,7 @@ html.has-reveal .section-head.is-revealed h2 .pull-up-line {
   font-family: var(--mono);
   font-size: 12px;
   cursor: pointer;
-  border-bottom: 1px solid rgba(179, 63, 20, 0.32);
+  border-bottom: 1px solid var(--accent-border);
   border-radius: 2px;
   transition: color 160ms var(--ease-out), border-color 160ms var(--ease-out);
 }

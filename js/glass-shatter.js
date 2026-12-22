@@ -1,23 +1,22 @@
-// 2,048-Shard Single-Draw-Call WebGL Glass Shatter & Reverse Reassembly Engine
-// Replaces book-flip pagination with crystalline glass fracture transitions,
-// fast ~2ms live DOM/canvas snapshot compositing, interruptible mid-flight
-// reversal, boundary-aware wheel/touch/keyboard input, and reduced-motion fallback.
+// Multi-Scale Single-Draw-Call WebGL2 Glass Shatter & Reverse Reassembly Engine
+// Crystalline mosaic fracture transitions with spiderweb shockwave propagation,
+// 3-tap chromatic refraction, dual-light specular bevels, theme/hue-aware live
+// DOM/canvas snapshot compositing, interruptible mid-flight reversal, and
+// reduced-motion fallback.
 
 import * as THREE from "../vendor/three/three.module.min.js";
 
-const GRID_COLS = 32;
-const GRID_ROWS = 32;
-const SHARD_COUNT = GRID_COLS * GRID_ROWS * 2; // 2,048 shards
-const VERTEX_COUNT = SHARD_COUNT * 3; // 6,144 non-indexed vertices
+const GRID_COLS = 38;
+const GRID_ROWS = 24;
 
-const SHATTER_DURATION_MS = 620;
-const RESTORE_DURATION_MS = 600;
-const MIN_REVERSAL_DURATION_MS = 220;
+const SHATTER_DURATION_MS = 960;
+const RESTORE_DURATION_MS = 900;
+const MIN_REVERSAL_DURATION_MS = 240;
 const REDUCED_FADE_MS = 180;
 
 const WHEEL_THRESHOLD = 44;
 const WHEEL_PAUSE_RESET_MS = 160;
-const SAME_DIR_LOCK_MS = 380;
+const SAME_DIR_LOCK_MS = 430;
 const SCROLL_EPSILON = 4;
 
 const SWIPE_DISTANCE_PX = 52;
@@ -90,6 +89,150 @@ const CHAMBER_GRADIENTS = Object.freeze({
   default: ["#0d1322", "#090d18"],
 });
 
+// Exact mirror of styles-shatter.css [data-plate-hue] palettes for zero-shift frame 0 capture
+const PLATE_HUE_PALETTES = Object.freeze({
+  light: {
+    thz: {
+      top: "#fbf1e8", mid: "#f3f0ec", bot: "#e7f0f8",
+      blobs: [
+        { x: 0.84, y: 0.14, r: 0.68, c: "rgba(255, 106, 48, 0.19)" },
+        { x: 0.14, y: 0.86, r: 0.62, c: "rgba(34, 211, 238, 0.16)" },
+        { x: 0.52, y: 0.44, r: 0.54, c: "rgba(251, 178, 68, 0.14)" },
+      ],
+    },
+    "amber-sky": {
+      top: "#faf1e9", mid: "#f1f1f0", bot: "#e9eef8",
+      blobs: [
+        { x: 0.84, y: 0.14, r: 0.68, c: "rgba(244, 118, 68, 0.16)" },
+        { x: 0.14, y: 0.86, r: 0.62, c: "rgba(99, 102, 241, 0.13)" },
+        { x: 0.52, y: 0.44, r: 0.54, c: "rgba(56, 189, 248, 0.14)" },
+      ],
+    },
+    thermal: {
+      top: "#fbf0e6", mid: "#f3efe9", bot: "#ebeef8",
+      blobs: [
+        { x: 0.84, y: 0.14, r: 0.68, c: "rgba(249, 115, 22, 0.19)" },
+        { x: 0.14, y: 0.86, r: 0.62, c: "rgba(99, 102, 241, 0.15)" },
+        { x: 0.52, y: 0.44, r: 0.54, c: "rgba(251, 191, 36, 0.15)" },
+      ],
+    },
+    spectral: {
+      top: "#ebf7f2", mid: "#eef3f6", bot: "#f7efe9",
+      blobs: [
+        { x: 0.84, y: 0.14, r: 0.68, c: "rgba(16, 185, 129, 0.17)" },
+        { x: 0.14, y: 0.86, r: 0.62, c: "rgba(249, 115, 22, 0.14)" },
+        { x: 0.52, y: 0.44, r: 0.54, c: "rgba(14, 165, 233, 0.17)" },
+      ],
+    },
+    rag: {
+      top: "#eaf1fb", mid: "#eef2f7", bot: "#f7efe9",
+      blobs: [
+        { x: 0.84, y: 0.14, r: 0.68, c: "rgba(37, 99, 235, 0.17)" },
+        { x: 0.14, y: 0.86, r: 0.62, c: "rgba(234, 88, 12, 0.14)" },
+        { x: 0.52, y: 0.44, r: 0.54, c: "rgba(6, 182, 212, 0.16)" },
+      ],
+    },
+    trident: {
+      top: "#fbecef", mid: "#f4eff3", bot: "#eeeef9",
+      blobs: [
+        { x: 0.84, y: 0.14, r: 0.68, c: "rgba(244, 63, 94, 0.16)" },
+        { x: 0.14, y: 0.86, r: 0.62, c: "rgba(139, 92, 246, 0.15)" },
+        { x: 0.52, y: 0.44, r: 0.54, c: "rgba(245, 158, 11, 0.14)" },
+      ],
+    },
+    market: {
+      top: "#eaf7f3", mid: "#edf2f8", bot: "#f6f1e8",
+      blobs: [
+        { x: 0.84, y: 0.14, r: 0.68, c: "rgba(16, 185, 129, 0.17)" },
+        { x: 0.14, y: 0.86, r: 0.62, c: "rgba(245, 158, 11, 0.13)" },
+        { x: 0.52, y: 0.44, r: 0.54, c: "rgba(59, 130, 246, 0.16)" },
+      ],
+    },
+    aurora: {
+      top: "#f9f0e8", mid: "#eff2f6", bot: "#eaeff8",
+      blobs: [
+        { x: 0.84, y: 0.14, r: 0.68, c: "rgba(234, 102, 48, 0.16)" },
+        { x: 0.14, y: 0.86, r: 0.62, c: "rgba(99, 102, 241, 0.14)" },
+        { x: 0.52, y: 0.44, r: 0.54, c: "rgba(20, 184, 166, 0.14)" },
+      ],
+    },
+  },
+  dark: {
+    thz: {
+      top: "#141222", mid: "#0a101e", bot: "#08131f",
+      blobs: [
+        { x: 0.84, y: 0.14, r: 0.68, c: "rgba(255, 98, 36, 0.25)" },
+        { x: 0.14, y: 0.86, r: 0.62, c: "rgba(34, 211, 238, 0.20)" },
+        { x: 0.52, y: 0.44, r: 0.54, c: "rgba(251, 176, 58, 0.16)" },
+      ],
+    },
+    "amber-sky": {
+      top: "#131222", mid: "#0a0f1d", bot: "#0a1324",
+      blobs: [
+        { x: 0.84, y: 0.14, r: 0.68, c: "rgba(235, 106, 56, 0.21)" },
+        { x: 0.14, y: 0.86, r: 0.62, c: "rgba(99, 102, 241, 0.18)" },
+        { x: 0.52, y: 0.44, r: 0.54, c: "rgba(56, 189, 248, 0.18)" },
+      ],
+    },
+    thermal: {
+      top: "#161222", mid: "#0b0f1d", bot: "#0c1024",
+      blobs: [
+        { x: 0.84, y: 0.14, r: 0.68, c: "rgba(249, 115, 22, 0.25)" },
+        { x: 0.14, y: 0.86, r: 0.62, c: "rgba(99, 102, 241, 0.22)" },
+        { x: 0.52, y: 0.44, r: 0.54, c: "rgba(251, 191, 36, 0.16)" },
+      ],
+    },
+    spectral: {
+      top: "#091a20", mid: "#09111e", bot: "#13111f",
+      blobs: [
+        { x: 0.84, y: 0.14, r: 0.68, c: "rgba(16, 185, 129, 0.23)" },
+        { x: 0.14, y: 0.86, r: 0.62, c: "rgba(249, 115, 22, 0.18)" },
+        { x: 0.52, y: 0.44, r: 0.54, c: "rgba(14, 165, 233, 0.23)" },
+      ],
+    },
+    rag: {
+      top: "#0b162c", mid: "#09101f", bot: "#13111e",
+      blobs: [
+        { x: 0.84, y: 0.14, r: 0.68, c: "rgba(37, 99, 235, 0.26)" },
+        { x: 0.14, y: 0.86, r: 0.62, c: "rgba(234, 88, 12, 0.18)" },
+        { x: 0.52, y: 0.44, r: 0.54, c: "rgba(6, 182, 212, 0.21)" },
+      ],
+    },
+    trident: {
+      top: "#191024", mid: "#0c0f1e", bot: "#111026",
+      blobs: [
+        { x: 0.84, y: 0.14, r: 0.68, c: "rgba(244, 63, 94, 0.24)" },
+        { x: 0.14, y: 0.86, r: 0.62, c: "rgba(139, 92, 246, 0.22)" },
+        { x: 0.52, y: 0.44, r: 0.54, c: "rgba(245, 158, 11, 0.17)" },
+      ],
+    },
+    market: {
+      top: "#091a20", mid: "#091222", bot: "#12121e",
+      blobs: [
+        { x: 0.84, y: 0.14, r: 0.68, c: "rgba(16, 185, 129, 0.24)" },
+        { x: 0.14, y: 0.86, r: 0.62, c: "rgba(245, 158, 11, 0.16)" },
+        { x: 0.52, y: 0.44, r: 0.54, c: "rgba(59, 130, 246, 0.22)" },
+      ],
+    },
+    aurora: {
+      top: "#141224", mid: "#0a1120", bot: "#091522",
+      blobs: [
+        { x: 0.84, y: 0.14, r: 0.68, c: "rgba(235, 106, 56, 0.22)" },
+        { x: 0.14, y: 0.86, r: 0.62, c: "rgba(99, 102, 241, 0.20)" },
+        { x: 0.52, y: 0.44, r: 0.54, c: "rgba(20, 184, 166, 0.19)" },
+      ],
+    },
+  },
+});
+
+function scaleRgbaAlpha(rgbaStr, multiplier) {
+  return rgbaStr.replace(/([\d.]+)\)$/, (_, a) => `${(Number(a) * multiplier).toFixed(3)})`);
+}
+
+function zeroRgbaAlpha(rgbaStr) {
+  return rgbaStr.replace(/([\d.]+)\)$/, "0)");
+}
+
 const STAGGER_OFFSETS_MS = Object.freeze([48, 90, 126, 156, 182, 204, 222, 236]);
 
 const LEAD_MASK_SELECTOR =
@@ -155,8 +298,8 @@ function createCubicBezier(x1, y1, x2, y2) {
   };
 }
 
-const easeShatter = createCubicBezier(0.22, 1, 0.36, 1);
-const easeRestore = createCubicBezier(0.23, 1, 0.32, 1);
+const easeShatter = createCubicBezier(0.18, 1, 0.26, 1);
+const easeRestore = createCubicBezier(0.22, 1, 0.36, 1);
 
 // Deterministic PRNG for airtight shard jitter
 function mulberry32(seed) {
@@ -205,7 +348,7 @@ function buildShatterGeometry() {
   const vxCount = cols + 1;
   const vyCount = rows + 1;
 
-  // Deterministic jittered grid vertices; boundaries clamped strictly to [0, 1]
+  // Multi-frequency domain warp + deterministic jitter (outer border strictly clamped to [0, 1])
   const gridX = new Float32Array(vxCount * vyCount);
   const gridY = new Float32Array(vxCount * vyCount);
 
@@ -216,10 +359,20 @@ function buildShatterGeometry() {
       let v = gy / rows;
 
       if (gx > 0 && gx < cols) {
-        u = clamp(u + ((rng() * 2 - 1) * 0.38) / cols, 0, 1);
+        const warpU =
+          Math.sin(v * Math.PI * 3.0 + u * 2.1) * 0.14 +
+          Math.cos(v * Math.PI * 5.0 - u * 4.2) * 0.06;
+        const jU = (rng() * 2 - 1) * 0.24;
+        const offsetU = clamp(warpU + jU, -0.34, 0.34);
+        u = clamp(u + offsetU / cols, 0, 1);
       }
       if (gy > 0 && gy < rows) {
-        v = clamp(v + ((rng() * 2 - 1) * 0.38) / rows, 0, 1);
+        const warpV =
+          Math.cos(u * Math.PI * 3.0 - v * 2.4) * 0.14 +
+          Math.sin(u * Math.PI * 5.0 + v * 4.0) * 0.06;
+        const jV = (rng() * 2 - 1) * 0.24;
+        const offsetV = clamp(warpV + jV, -0.34, 0.34);
+        v = clamp(v + offsetV / rows, 0, 1);
       }
 
       gridX[idx] = u;
@@ -227,26 +380,23 @@ function buildShatterGeometry() {
     }
   }
 
-  const positions = new Float32Array(VERTEX_COUNT * 3);
-  const uvs = new Float32Array(VERTEX_COUNT * 2);
-  const barys = new Float32Array(VERTEX_COUNT * 3);
-  const centroids = new Float32Array(VERTEX_COUNT * 2);
-  const rands = new Float32Array(VERTEX_COUNT * 4);
+  const posList = [];
+  const uvList = [];
+  const baryList = [];
+  const centroidList = [];
+  const randList = [];
+  const metaList = [];
 
-  let ptr = 0;
-
-  function pushTriangle(i0, i1, i2) {
-    const x0 = gridX[i0], y0 = gridY[i0];
-    const x1 = gridX[i1], y1 = gridY[i1];
-    const x2 = gridX[i2], y2 = gridY[i2];
-
+  function pushTriangleCoords(x0, y0, x1, y1, x2, y2, shardScale) {
     const cx = (x0 + x1 + x2) / 3;
     const cy = (y0 + y1 + y2) / 3;
 
-    const speed = 0.55 + rng() * 0.95;
+    const speed = 0.56 + rng() * 0.94;
     const spinAngle = (rng() * 2 - 1) * 1.0;
     const axisTilt = rng() * Math.PI * 2;
     const phase = rng();
+    const swirlSign = rng() > 0.5 ? 1.0 : -1.0;
+    const rayPhase = rng();
 
     const triX = [x0, x1, x2];
     const triY = [y0, y1, y2];
@@ -257,33 +407,16 @@ function buildShatterGeometry() {
     ];
 
     for (let k = 0; k < 3; k++) {
-      const p3 = ptr * 3;
-      const p2 = ptr * 2;
-      const p4 = ptr * 4;
-
-      positions[p3] = triX[k];
-      positions[p3 + 1] = triY[k];
-      positions[p3 + 2] = 0;
-
-      uvs[p2] = triX[k];
-      uvs[p2 + 1] = triY[k];
-
-      barys[p3] = triBary[k][0];
-      barys[p3 + 1] = triBary[k][1];
-      barys[p3 + 2] = triBary[k][2];
-
-      centroids[p2] = cx;
-      centroids[p2 + 1] = cy;
-
-      rands[p4] = speed;
-      rands[p4 + 1] = spinAngle;
-      rands[p4 + 2] = axisTilt;
-      rands[p4 + 3] = phase;
-
-      ptr++;
+      posList.push(triX[k], triY[k], 0);
+      uvList.push(triX[k], triY[k]);
+      baryList.push(triBary[k][0], triBary[k][1], triBary[k][2]);
+      centroidList.push(cx, cy);
+      randList.push(speed, spinAngle, axisTilt, phase);
+      metaList.push(shardScale, swirlSign, rayPhase);
     }
   }
 
+  // Multi-scale crystal mosaic: zero T-junctions by matching outer quad edges identically
   for (let gy = 0; gy < rows; gy++) {
     for (let gx = 0; gx < cols; gx++) {
       const a = gy * vxCount + gx;
@@ -291,41 +424,78 @@ function buildShatterGeometry() {
       const c = a + vxCount + 1;
       const d = a + vxCount;
 
-      if (rng() > 0.5) {
-        pushTriangle(a, b, c);
-        pushTriangle(a, c, d);
+      const ax = gridX[a], ay = gridY[a];
+      const bx = gridX[b], by = gridY[b];
+      const cx = gridX[c], cy = gridY[c];
+      const dx = gridX[d], dy = gridY[d];
+
+      const qcx = (ax + bx + cx + dx) * 0.25;
+      const qcy = (ay + by + cy + dy) * 0.25;
+      const distCenter = Math.hypot((qcx - 0.5) * 1.55, qcy - 0.48);
+      // Higher density of acute crystal splinters near the central impact zone (~46% overall)
+      const fineProb = clamp(0.62 - distCenter * 0.28, 0.30, 0.64);
+
+      if (rng() < fineProb) {
+        // 4 acute splinters radiating from an interior convex-combination vertex
+        let wA = 0.16 + rng() * 0.18;
+        let wB = 0.16 + rng() * 0.18;
+        let wC = 0.16 + rng() * 0.18;
+        let wD = 0.16 + rng() * 0.18;
+        const wSum = wA + wB + wC + wD;
+        wA /= wSum;
+        wB /= wSum;
+        wC /= wSum;
+        wD /= wSum;
+
+        const px = wA * ax + wB * bx + wC * cx + wD * dx;
+        const py = wA * ay + wB * by + wC * cy + wD * dy;
+
+        pushTriangleCoords(ax, ay, bx, by, px, py, 0.0);
+        pushTriangleCoords(bx, by, cx, cy, px, py, 0.0);
+        pushTriangleCoords(cx, cy, dx, dy, px, py, 0.0);
+        pushTriangleCoords(dx, dy, ax, ay, px, py, 0.0);
+      } else if (rng() > 0.5) {
+        // 2 broader hero polygonal facets
+        pushTriangleCoords(ax, ay, bx, by, cx, cy, 1.0);
+        pushTriangleCoords(ax, ay, cx, cy, dx, dy, 1.0);
       } else {
-        pushTriangle(a, b, d);
-        pushTriangle(b, c, d);
+        pushTriangleCoords(ax, ay, bx, by, dx, dy, 1.0);
+        pushTriangleCoords(bx, by, cx, cy, dx, dy, 1.0);
       }
     }
   }
 
+  const shardCount = Math.floor(posList.length / 9);
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
-  geometry.setAttribute("aBary", new THREE.BufferAttribute(barys, 3));
-  geometry.setAttribute("aCentroid", new THREE.BufferAttribute(centroids, 2));
-  geometry.setAttribute("aRand", new THREE.BufferAttribute(rands, 4));
-  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 8);
+  geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(posList), 3));
+  geometry.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(uvList), 2));
+  geometry.setAttribute("aBary", new THREE.BufferAttribute(new Float32Array(baryList), 3));
+  geometry.setAttribute("aCentroid", new THREE.BufferAttribute(new Float32Array(centroidList), 2));
+  geometry.setAttribute("aRand", new THREE.BufferAttribute(new Float32Array(randList), 4));
+  geometry.setAttribute("aShardMeta", new THREE.BufferAttribute(new Float32Array(metaList), 3));
+  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 10);
+  geometry.userData.shardCount = shardCount;
 
   return geometry;
 }
 
 const VERTEX_SHADER = /* glsl */ `
-  attribute vec3 aBary;
-  attribute vec2 aCentroid;
-  attribute vec4 aRand;
+  in vec3 aBary;
+  in vec2 aCentroid;
+  in vec4 aRand;
+  in vec3 aShardMeta;
 
   uniform float uProgress;
   uniform vec2 uImpact;
   uniform float uAspect;
 
-  varying vec2 vUv;
-  varying vec3 vBary;
-  varying float vLocalT;
-  varying vec3 vNormal;
-  varying float vCrack;
+  out vec2 vUv;
+  out vec3 vBary;
+  out float vLocalT;
+  out vec3 vNormal;
+  out float vCrack;
+  out float vShock;
+  out float vShardScale;
 
   vec3 rotateRodrigues(vec3 v, vec3 k, float angle) {
     float c = cos(angle);
@@ -336,12 +506,14 @@ const VERTEX_SHADER = /* glsl */ `
   void main() {
     vUv = uv;
     vBary = aBary;
+    vShardScale = aShardMeta.x;
 
-    // Exact flat airtight quad at uProgress == 0.0
+    // Exact flat airtight quad at uProgress <= 0.0001
     if (uProgress <= 0.0001) {
       vLocalT = 0.0;
       vNormal = vec3(0.0, 0.0, 1.0);
       vCrack = 0.0;
+      vShock = 0.0;
       vec3 flatPos = vec3((position.x - 0.5) * uAspect, position.y - 0.5, 0.0);
       gl_Position = projectionMatrix * modelViewMatrix * vec4(flatPos, 1.0);
       return;
@@ -350,47 +522,71 @@ const VERTEX_SHADER = /* glsl */ `
     vec2 aspectScale = vec2(uAspect, 1.0);
     vec2 radialVec = (aCentroid - uImpact) * aspectScale;
     float d = length(radialVec);
+    float theta = atan(radialVec.y, radialVec.x);
 
-    float delay = clamp(pow(d / 1.45, 0.78) * 0.24 + aRand.w * 0.05, 0.0, 0.28);
+    // Anisotropic 7-ray + 13-ray spiderweb fracture veins propagating outward
+    float rayPattern =
+      0.5 + 0.30 * sin(theta * 7.0 + aShardMeta.z * 0.45) +
+      0.20 * cos(theta * 13.0 - d * 2.6);
+    float baseDelay = pow(d / 1.52, 0.76) * 0.24;
+    float veinBias = (1.0 - clamp(rayPattern, 0.0, 1.0)) * 0.065;
+    float delay = clamp(baseDelay + veinBias + aRand.w * 0.032, 0.0, 0.33);
+
+    // Expanding crack shockwave ring ahead of shard detachment
+    float waveFront = uProgress * 1.48;
+    float distFromWave = abs(d - waveFront);
+    float shockBand = (1.0 - smoothstep(0.0, 0.19, distFromWave)) *
+                      smoothstep(0.0, 0.03, uProgress) *
+                      (1.0 - smoothstep(0.44, 0.72, uProgress));
+    vShock = shockBand;
+
     float t = clamp((uProgress - delay) / (1.0 - delay), 0.0, 1.0);
     vLocalT = t;
-    vCrack = smoothstep(0.0, 0.08, uProgress) * (0.4 + 0.6 * smoothstep(0.0, 0.16, t));
+    vCrack = smoothstep(0.0, 0.06, uProgress) * (0.45 + 0.55 * smoothstep(0.0, 0.18, t));
 
     vec2 centerWorld = (aCentroid - 0.5) * aspectScale;
     if (t <= 0.0) {
       vNormal = vec3(0.0, 0.0, 1.0);
-      vec3 flatPos = vec3((position.x - 0.5) * uAspect, position.y - 0.5, 0.0);
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(flatPos, 1.0);
+      // Subtle tempered-glass acoustic flex ripple just ahead of detachment
+      float flexZ = 0.022 * shockBand;
+      vec3 flexPos = vec3((position.x - 0.5) * uAspect, position.y - 0.5, flexZ);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(flexPos, 1.0);
       return;
     }
 
-    // Subtle late shrink as shards disperse
-    float shrink = 1.0 - 0.18 * smoothstep(0.75, 1.0, t);
+    // Fine splinters scatter faster and spin crisply; broad hero facets peel back stately
+    float isBroad = step(0.45, aShardMeta.x);
+    float shrink = 1.0 - 0.22 * smoothstep(0.76, 1.0, t);
     vec3 pLocal = vec3((position.xy - aCentroid) * aspectScale * shrink, 0.0);
 
     vec2 dir = d > 0.001
       ? radialVec / d
       : vec2(cos(aRand.z), sin(aRand.z));
+    vec2 tangent = vec2(-dir.y, dir.x) * aShardMeta.y;
 
     vec3 axis = normalize(vec3(
-      -dir.y * cos(aRand.z) + 0.36 * sin(aRand.z * 2.0),
-       dir.x * cos(aRand.z) + 0.36 * cos(aRand.z * 2.0),
-       0.58 * sin(aRand.w * 6.2831853)
+      -dir.y * cos(aRand.z) + 0.42 * sin(aRand.z * 2.0),
+       dir.x * cos(aRand.z) + 0.42 * cos(aRand.z * 2.0),
+       0.62 * sin(aRand.w * 6.2831853)
     ));
 
-    float angle = aRand.y * (2.1 + 2.5 * aRand.x) * (0.42 * t + 0.58 * t * t);
+    float spinMag = mix(3.2 + 2.6 * aRand.x, 1.6 + 1.4 * aRand.x, isBroad);
+    float angle = aRand.y * spinMag * (0.36 * t + 0.64 * t * t);
     vec3 rotPos = rotateRodrigues(pLocal, axis, angle);
     vNormal = normalize(rotateRodrigues(vec3(0.0, 0.0, 1.0), axis, angle));
 
-    // Outward radial impulse + upward kick + downward gravity (-1.55 * t * t) + Z scatter
-    float impulse = (0.34 + 0.66 * aRand.x) * 0.68;
-    float upwardKick = 0.24 + 0.44 * aRand.w;
-    float zFrontBias = 0.42 * (1.0 - smoothstep(0.0, 1.1, d));
-    float zScatter = clamp(((aRand.x - 0.45) * 0.92 + zFrontBias) * t, -1.2, 0.92);
+    // Radial impulse + aerodynamic swirl + buoyant arc + smooth gravity + depth cascade
+    float impulse = mix((0.46 + 0.66 * aRand.x) * 0.72, (0.28 + 0.46 * aRand.x) * 0.56, isBroad);
+    float swirlAmp = mix(0.24, 0.12, isBroad) * (0.4 + 0.6 * aRand.w);
+    float upwardKick = mix(0.32 + 0.34 * aRand.w, 0.18 + 0.22 * aRand.w, isBroad);
+
+    float zFrontBias = 0.44 * (1.0 - smoothstep(0.0, 1.05, d));
+    float zSpread = mix((aRand.x - 0.42) * 1.12, (aRand.x - 0.56) * 0.78, isBroad);
+    float zScatter = clamp((zSpread + zFrontBias) * t, -1.32, 0.96);
 
     vec3 displacement = vec3(
-      dir.x * impulse * t * 1.18,
-      dir.y * impulse * t * 0.92 + upwardKick * t - 1.55 * t * t,
+      dir.x * impulse * t * 1.14 + tangent.x * swirlAmp * t * (1.0 - 0.42 * t),
+      dir.y * impulse * t * 0.90 + tangent.y * swirlAmp * t * (1.0 - 0.42 * t) + upwardKick * sin(t * 1.45) - 1.26 * t * t,
       zScatter
     );
 
@@ -402,52 +598,84 @@ const VERTEX_SHADER = /* glsl */ `
 const FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uMap;
   uniform float uProgress;
+  uniform float uDarkMode;
 
-  varying vec2 vUv;
-  varying vec3 vBary;
-  varying float vLocalT;
-  varying vec3 vNormal;
-  varying float vCrack;
+  in vec2 vUv;
+  in vec3 vBary;
+  in float vLocalT;
+  in vec3 vNormal;
+  in float vCrack;
+  in float vShock;
+  in float vShardScale;
+
+  out vec4 outColor;
 
   void main() {
-    vec4 tex = texture2D(uMap, vUv);
-    if (tex.a < 0.004) discard;
+    vec4 centerTex = texture(uMap, vUv);
+    if (centerTex.a < 0.004) discard;
 
-    vec3 color = tex.rgb;
+    vec3 color = centerTex.rgb;
 
     if (uProgress > 0.001) {
-      float edge = min(vBary.x, min(vBary.y, vBary.z));
-      float bevel = 1.0 - smoothstep(0.0, 0.056, edge);
-      float hairline = 1.0 - smoothstep(0.0, 0.018, edge);
+      vec3 n = normalize(vNormal);
 
-      // Subtle cyan / amber prismatic edge glint
-      vec3 cyanGlint = vec3(0.24, 0.85, 0.98);
-      vec3 amberGlint = vec3(1.0, 0.64, 0.26);
-      float prismMix = clamp(vBary.x * 0.78 + vBary.y * 0.22 + vLocalT * 0.35, 0.0, 1.0);
+      // 3-tap chromatic optical refraction as each crystal facet tilts in 3D space
+      if (vLocalT > 0.005) {
+        float tilt = 1.0 - clamp(abs(n.z), 0.0, 1.0);
+        vec2 refrOffset = n.xy * (0.013 * tilt * smoothstep(0.0, 0.22, vLocalT));
+        float rCh = texture(uMap, clamp(vUv + refrOffset, 0.001, 0.999)).r;
+        float bCh = texture(uMap, clamp(vUv - refrOffset, 0.001, 0.999)).b;
+        color = vec3(rCh, centerTex.g, bCh);
+      }
+
+      // Resolution-independent chamfered bevels & hairline spiderweb seams via fwidth()
+      vec3 fw = max(fwidth(vBary), vec3(0.0005));
+      vec3 pxDist = vBary / fw;
+      float edgePx = min(pxDist.x, min(pxDist.y, pxDist.z));
+
+      float hairline = 1.0 - smoothstep(0.0, 1.15, edgePx);
+      float bevel = 1.0 - smoothstep(0.0, 3.6, edgePx);
+
+      // Theme-tuned dichroic prism edge colors
+      vec3 cyanLight = vec3(0.18, 0.72, 0.96);
+      vec3 amberLight = vec3(0.96, 0.50, 0.18);
+      vec3 cyanDark = vec3(0.26, 0.88, 1.0);
+      vec3 amberDark = vec3(1.0, 0.66, 0.30);
+
+      vec3 cyanGlint = mix(cyanLight, cyanDark, uDarkMode);
+      vec3 amberGlint = mix(amberLight, amberDark, uDarkMode);
+      float prismMix = clamp(vBary.x * 0.72 + vBary.y * 0.28 + vLocalT * 0.38, 0.0, 1.0);
       vec3 prism = mix(cyanGlint, amberGlint, prismMix);
 
-      float rimStrength = (bevel * 0.42 + hairline * 0.68) * vCrack;
-      color += prism * rimStrength * 0.56;
+      // Light mode bevel depth-contrast keeps shards razor sharp against luminous pastel gradients
+      color *= 1.0 - bevel * 0.08 * vCrack * (1.0 - uDarkMode);
 
-      // Crisp specular fracture flash at initial split
-      float splitFlash = hairline * smoothstep(0.0, 0.05, uProgress) * (1.0 - smoothstep(0.14, 0.55, vLocalT));
-      color += vec3(0.96, 0.98, 1.0) * splitFlash * 0.34;
+      float rimStrength = (bevel * 0.34 + hairline * 0.76) * vCrack;
+      color += prism * rimStrength * mix(0.46, 0.66, uDarkMode);
 
-      // Daylight Fresnel sheen from rotated shard normal as fragments tumble
-      vec3 n = normalize(vNormal);
+      // Spiderweb shockwave fracture flash racing across seams before shards peel away
+      float shockFlash = hairline * (vShock * 0.95 + smoothstep(0.0, 0.05, uProgress) * (1.0 - smoothstep(0.14, 0.48, vLocalT)) * 0.45);
+      vec3 flashTint = mix(vec3(0.98, 0.99, 1.0), vec3(0.84, 0.95, 1.0), uDarkMode);
+      color += mix(flashTint, prism, 0.25) * shockFlash * mix(0.55, 0.72, uDarkMode);
+
+      // Dual-light specular caustics & Fresnel glass sheen
       float ndv = abs(n.z);
-      float fresnel = pow(1.0 - clamp(ndv, 0.0, 1.0), 2.3);
-      vec3 lightDir = normalize(vec3(0.42, 0.74, 0.52));
-      float spec = pow(max(abs(dot(n, lightDir)), 0.0), 9.0);
+      float fresnel = pow(1.0 - clamp(ndv, 0.0, 1.0), 2.5);
+      vec3 keyDir = normalize(vec3(0.38, 0.72, 0.58));
+      vec3 rimDir = normalize(vec3(-0.52, -0.28, 0.80));
+      float keySpec = pow(max(abs(dot(n, keyDir)), 0.0), 16.0);
+      float rimSpec = pow(max(abs(dot(n, rimDir)), 0.0), 12.0);
       float tumbleMask = smoothstep(0.0, 0.08, vLocalT);
+      float facetBoost = mix(0.92, 1.18, vShardScale);
 
-      color += mix(vec3(1.0, 0.98, 0.94), prism, 0.32) * (fresnel * 0.5 + spec * 0.32) * tumbleMask;
+      vec3 specColor = mix(vec3(1.0, 0.98, 0.95), vec3(0.90, 0.96, 1.0), uDarkMode);
+      color += mix(specColor, prism, 0.34) * (fresnel * 0.46 + (keySpec * 0.48 + rimSpec * 0.26) * facetBoost) * tumbleMask;
     }
 
-    float alpha = tex.a * (1.0 - smoothstep(0.72, 1.0, vLocalT));
+    float alpha = centerTex.a * (1.0 - smoothstep(0.74, 1.0, vLocalT));
     if (alpha < 0.004) discard;
 
-    gl_FragColor = vec4(clamp(color, 0.0, 1.0), alpha);
+    outColor = vec4(clamp(color, 0.0, 1.0), alpha);
   }
 `;
 
@@ -515,11 +743,13 @@ function initGlassShatter() {
     stageTexture.flipY = true;
 
     material = new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3,
       uniforms: {
         uMap: { value: stageTexture },
         uProgress: { value: 0 },
         uImpact: { value: new THREE.Vector2(DEFAULT_IMPACT.x, DEFAULT_IMPACT.y) },
         uAspect: { value: 16 / 10 },
+        uDarkMode: { value: root.dataset.theme === "dark" ? 1 : 0 },
       },
       vertexShader: VERTEX_SHADER,
       fragmentShader: FRAGMENT_SHADER,
@@ -837,7 +1067,12 @@ function initGlassShatter() {
     const sw = stageRect.width;
     const sh = stageRect.height;
 
-    // 1. Full-bleed sunlit porcelain base + subtle 64px / 16px mineral optical grid
+    const isDark = root.dataset.theme === "dark";
+    const hueKey = plateEl.dataset.plateHue || "thz";
+    const themePalettes = isDark ? PLATE_HUE_PALETTES.dark : PLATE_HUE_PALETTES.light;
+    const huePalette = themePalettes[hueKey] || themePalettes.thz;
+
+    // 1. Full-bleed complementary Light/Dark gradient hue base + optional 64px / 16px optical grid
     if (cardRadius > 0) {
       traceRoundedRect(ctx, 0, 0, sw, sh, cardRadius);
       ctx.save();
@@ -846,57 +1081,62 @@ function initGlassShatter() {
       ctx.save();
     }
 
-    const baseGrad = ctx.createLinearGradient(0, 0, 0, sh);
-    baseGrad.addColorStop(0, "#fbfaf7");
-    baseGrad.addColorStop(0.56, "#f7f5f0");
-    baseGrad.addColorStop(1, "#f2efe8");
+    // Match CSS linear-gradient(155deg, top 0%, mid 52%, bot 100%)
+    const rad155 = ((155 - 90) * Math.PI) / 180;
+    const dx = Math.cos(rad155) * sw * 0.5;
+    const dy = Math.sin(rad155) * sh * 0.5;
+    const baseGrad = ctx.createLinearGradient(sw * 0.5 - dx, sh * 0.5 - dy, sw * 0.5 + dx, sh * 0.5 + dy);
+    baseGrad.addColorStop(0, huePalette.top);
+    baseGrad.addColorStop(0.52, huePalette.mid);
+    baseGrad.addColorStop(1, huePalette.bot);
     ctx.fillStyle = baseGrad;
     ctx.fillRect(0, 0, sw, sh);
 
-    const sunGrad = ctx.createRadialGradient(
-      sw * 0.76,
-      0,
-      0,
-      sw * 0.76,
-      0,
-      Math.max(sw * 0.85, 520)
-    );
-    sunGrad.addColorStop(0, "rgba(255, 132, 72, 0.09)");
-    sunGrad.addColorStop(0.45, "rgba(56, 189, 248, 0.05)");
-    sunGrad.addColorStop(0.76, "rgba(247, 245, 240, 0)");
-    sunGrad.addColorStop(1, "rgba(247, 245, 240, 0)");
-    ctx.fillStyle = sunGrad;
-    ctx.fillRect(0, 0, sw, sh);
+    // 3 radial hue washes fading to matching RGB at 0 alpha (no white/gray halo in dark mode)
+    const maxStageDim = Math.max(sw, sh, 120);
+    huePalette.blobs.forEach(blob => {
+      const bx = sw * blob.x;
+      const by = sh * blob.y;
+      const rad = maxStageDim * blob.r;
+      const hg = ctx.createRadialGradient(bx, by, 0, bx, by, rad);
+      hg.addColorStop(0, blob.c);
+      hg.addColorStop(0.72, zeroRgbaAlpha(blob.c));
+      hg.addColorStop(1, zeroRgbaAlpha(blob.c));
+      ctx.fillStyle = hg;
+      ctx.fillRect(0, 0, sw, sh);
+    });
 
-    // Subtle 16px minor mineral optical grid
-    ctx.beginPath();
-    ctx.strokeStyle = "rgba(20, 23, 29, 0.014)";
-    ctx.lineWidth = 1;
-    for (let x = 0.5; x < sw; x += 16) {
-      if ((Math.round(x - 0.5) & 63) === 0) continue;
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, sh);
-    }
-    for (let y = 0.5; y < sh; y += 16) {
-      if ((Math.round(y - 0.5) & 63) === 0) continue;
-      ctx.moveTo(0, y);
-      ctx.lineTo(sw, y);
-    }
-    ctx.stroke();
+    if (!document.body.classList.contains("grid-muted")) {
+      // Subtle 16px minor mineral optical grid
+      ctx.beginPath();
+      ctx.strokeStyle = isDark ? "rgba(226, 234, 248, 0.018)" : "rgba(20, 23, 31, 0.015)";
+      ctx.lineWidth = 1;
+      for (let x = 0.5; x < sw; x += 16) {
+        if ((Math.round(x - 0.5) & 63) === 0) continue;
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, sh);
+      }
+      for (let y = 0.5; y < sh; y += 16) {
+        if ((Math.round(y - 0.5) & 63) === 0) continue;
+        ctx.moveTo(0, y);
+        ctx.lineTo(sw, y);
+      }
+      ctx.stroke();
 
-    // Subtle 64px major mineral optical grid
-    ctx.beginPath();
-    ctx.strokeStyle = "rgba(20, 23, 29, 0.036)";
-    ctx.lineWidth = 1;
-    for (let x = 0.5; x < sw; x += 64) {
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, sh);
+      // Subtle 64px major mineral optical grid
+      ctx.beginPath();
+      ctx.strokeStyle = isDark ? "rgba(226, 234, 248, 0.045)" : "rgba(20, 23, 31, 0.038)";
+      ctx.lineWidth = 1;
+      for (let x = 0.5; x < sw; x += 64) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, sh);
+      }
+      for (let y = 0.5; y < sh; y += 64) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(sw, y);
+      }
+      ctx.stroke();
     }
-    for (let y = 0.5; y < sh; y += 64) {
-      ctx.moveTo(0, y);
-      ctx.lineTo(sw, y);
-    }
-    ctx.stroke();
 
     // Clip scroll container region if present
     const scroller = plateEl.querySelector(".glass-plate-scroll");
@@ -923,8 +1163,8 @@ function initGlassShatter() {
         const rad = maxDim * blob.r;
         const g = ctx.createRadialGradient(bx, by, 0, bx, by, rad);
         g.addColorStop(0, blob.c);
-        g.addColorStop(0.55, blob.c.replace(/([\d.]+)\)$/, (_, a) => `${(Number(a) * 0.32).toFixed(3)})`));
-        g.addColorStop(1, "rgba(255, 255, 255, 0)");
+        g.addColorStop(0.55, scaleRgbaAlpha(blob.c, 0.32));
+        g.addColorStop(1, zeroRgbaAlpha(blob.c));
         ctx.fillStyle = g;
         ctx.fillRect(ax - rad * 0.35, ay - rad * 0.35, aw + rad * 0.7, ah + rad * 0.7);
       });
@@ -973,7 +1213,7 @@ function initGlassShatter() {
         ctx.fillStyle = bgColor;
         ctx.fill();
       } else if (el.classList.contains("segmented-pill")) {
-        ctx.fillStyle = "#c84b1c";
+        ctx.fillStyle = isDark ? "#eef2f8" : "#14171f";
         ctx.fill();
       }
 
@@ -1041,7 +1281,7 @@ function initGlassShatter() {
       const fontSizePx = Number.parseFloat(cs.fontSize) || 16;
       const fontSpec = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
       ctx.font = fontSpec;
-      ctx.fillStyle = cs.color || "#14171d";
+      ctx.fillStyle = cs.color || (isDark ? "#eef2f8" : "#14171f");
       ctx.textBaseline = "top";
       ctx.textAlign = "left";
 
@@ -1289,8 +1529,8 @@ function initGlassShatter() {
     const minOpacity = isRestoreMode ? 0.25 : 0.3;
     const scale = 0.986 + 0.014 * progress;
     const opacity = minOpacity + (1 - minOpacity) * progress;
-    plate.style.setProperty("--under-scale", scale.toFixed(4));
-    plate.style.setProperty("--under-opacity", opacity.toFixed(4));
+    plate.style.transform = `scale(${scale.toFixed(4)})`;
+    plate.style.opacity = opacity.toFixed(4);
   }
 
   function runTransitionFrame(now) {
@@ -1326,11 +1566,17 @@ function initGlassShatter() {
 
     renderWebGL(p, tx.impact);
 
-    // Smoothly link underlying plate depth/opacity to the exact same progress source
+    // Direct inline compositor writes on underlying plate (avoids inherited CSS var recalc)
     const uScale = tx.underStartScale + (tx.underTargetScale - tx.underStartScale) * eased;
     const uOpacity = tx.underStartOpacity + (tx.underTargetOpacity - tx.underStartOpacity) * eased;
-    tx.underPlate.style.setProperty("--under-scale", uScale.toFixed(4));
-    tx.underPlate.style.setProperty("--under-opacity", uOpacity.toFixed(4));
+    tx.underScale = uScale;
+    tx.underOpacity = uOpacity;
+    tx.underPlate.style.transform = `scale(${uScale.toFixed(4)})`;
+    tx.underPlate.style.opacity = uOpacity.toFixed(4);
+
+    if (tx.direction > 0 && tx.targetProgress === 1) {
+      tx.underPlate.style.pointerEvents = p >= 0.64 ? "auto" : "none";
+    }
 
     if (raw < 1) {
       tx.rafId = requestAnimationFrame(runTransitionFrame);
@@ -1422,10 +1668,11 @@ function initGlassShatter() {
           tx.duration = Math.max(90, REDUCED_FADE_MS * remaining);
         } else {
           tx.duration = Math.max(MIN_REVERSAL_DURATION_MS, RESTORE_DURATION_MS * remaining);
-          tx.underStartScale = Number.parseFloat(tx.underPlate.style.getPropertyValue("--under-scale")) || 1;
-          tx.underStartOpacity = Number.parseFloat(tx.underPlate.style.getPropertyValue("--under-opacity")) || 1;
+          tx.underStartScale = tx.underScale ?? 1;
+          tx.underStartOpacity = tx.underOpacity ?? 1;
           tx.underTargetScale = 0.986;
           tx.underTargetOpacity = 0.25;
+          tx.underPlate.style.pointerEvents = "none";
         }
         currentIndex = targetIdx;
         currentPlate = targetPlate;
@@ -1446,8 +1693,8 @@ function initGlassShatter() {
           tx.duration = Math.max(90, REDUCED_FADE_MS * remaining);
         } else {
           tx.duration = Math.max(MIN_REVERSAL_DURATION_MS, SHATTER_DURATION_MS * remaining);
-          tx.underStartScale = Number.parseFloat(tx.underPlate.style.getPropertyValue("--under-scale")) || 0.986;
-          tx.underStartOpacity = Number.parseFloat(tx.underPlate.style.getPropertyValue("--under-opacity")) || 0.25;
+          tx.underStartScale = tx.underScale ?? 0.986;
+          tx.underStartOpacity = tx.underOpacity ?? 0.25;
           tx.underTargetScale = 1;
           tx.underTargetOpacity = 1;
         }
@@ -1521,7 +1768,7 @@ function initGlassShatter() {
       applyUnderStyles(targetPlate, 0, false);
 
       // Pop incoming text upward through the clearing shards
-      triggerPlateTextPop(targetPlate, { baseDelayMs: 85 });
+      triggerPlateTextPop(targetPlate, { baseDelayMs: 110 });
 
       // Wake targetPlate stages immediately while it settles underneath
       requestAnimationFrame(() => {
@@ -1537,6 +1784,8 @@ function initGlassShatter() {
         progress: 0,
         startProgress: 0,
         targetProgress: 1,
+        underScale: 0.986,
+        underOpacity: 0.3,
         underStartScale: 0.986,
         underTargetScale: 1,
         underStartOpacity: 0.3,
@@ -1567,8 +1816,8 @@ function initGlassShatter() {
 
       leavingPlate.classList.remove("is-parked");
       leavingPlate.classList.add("is-underneath");
-      leavingPlate.style.setProperty("--under-scale", "1");
-      leavingPlate.style.setProperty("--under-opacity", "1");
+      leavingPlate.style.transform = "scale(1)";
+      leavingPlate.style.opacity = "1";
 
       targetPlate.classList.remove("is-parked");
       targetPlate.classList.add("is-hidden-for-shatter");
@@ -1580,6 +1829,8 @@ function initGlassShatter() {
         progress: 1,
         startProgress: 1,
         targetProgress: 0,
+        underScale: 1,
+        underOpacity: 1,
         underStartScale: 1,
         underTargetScale: 0.986,
         underStartOpacity: 1,
@@ -1681,6 +1932,22 @@ function initGlassShatter() {
     const ro = new ResizeObserver(onResize);
     ro.observe(stage);
   }
+
+  // Theme & optical grid changes invalidate cached plate textures and update shader rim tint
+  document.addEventListener("portfolio:theme-change", e => {
+    const isDark = e.detail?.theme === "dark" || root.dataset.theme === "dark";
+    clearSnapshotCache();
+    if (material && material.uniforms.uDarkMode) {
+      material.uniforms.uDarkMode.value = isDark ? 1 : 0;
+    }
+  });
+
+  document.addEventListener("switch:change", e => {
+    const targetId = e.detail?.id || e.target?.id;
+    if (targetId === "bench-grid-switch") {
+      clearSnapshotCache();
+    }
+  });
 
   // Boundary-aware wheel handler (same-direction inertia lock, instant opposite reversal)
   function normalizeWheelDeltaY(e) {
@@ -2028,6 +2295,8 @@ function initGlassShatter() {
         mode: transition ? transition.mode : "idle",
         progress: transition ? transition.progress : 0,
         webglActive: webglAvailable && !webglContextLost,
+        shardCount: geometry?.userData?.shardCount || 0,
+        darkMode: root.dataset.theme === "dark",
         reducedMotion: prefersReducedMotion(),
         cacheSize: snapshotCache.size,
         lastTextPopCount,

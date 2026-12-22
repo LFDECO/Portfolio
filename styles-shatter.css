@@ -73,9 +73,15 @@ html.shatter-ready .scroll-top-btn {
 }
 
 /* --------------------------------------------------------------------------
-   2. Full-Bleed Luminous Porcelain Glass Plates & State Machine
+   2. Full-Bleed Complementary Gradient-Hue Glass Plates & State Machine
    -------------------------------------------------------------------------- */
 .glass-plate {
+  --plate-top: #faf2ea;
+  --plate-mid: #f2f1ed;
+  --plate-bot: #e8eff7;
+  --hue-1: rgba(255, 114, 56, 0.18);
+  --hue-2: rgba(251, 182, 72, 0.14);
+  --hue-3: rgba(56, 189, 248, 0.16);
   position: absolute;
   inset: 0;
   width: 100%;
@@ -84,12 +90,169 @@ html.shatter-ready .scroll-top-btn {
   border: 0;
   box-shadow: none;
   background:
-    radial-gradient(85% 520px at 76% 0%, rgba(255, 132, 72, 0.09) 0%, rgba(56, 189, 248, 0.05) 45%, rgba(247, 245, 240, 0) 76%),
-    linear-gradient(180deg, #fbfaf7 0%, #f7f5f0 56%, #f2efe8 100%);
+    radial-gradient(68% 62% at 84% 14%, var(--hue-1) 0%, transparent 72%),
+    radial-gradient(62% 58% at 14% 86%, var(--hue-3) 0%, transparent 72%),
+    radial-gradient(54% 50% at 52% 44%, var(--hue-2) 0%, transparent 74%),
+    linear-gradient(155deg, var(--plate-top) 0%, var(--plate-mid) 52%, var(--plate-bot) 100%);
   overflow: hidden;
   visibility: hidden;
   pointer-events: none;
   z-index: 0;
+}
+
+/* Light Mode per-plate gradient hue harmonies */
+.glass-plate[data-plate-hue="thz"] {
+  --plate-top: #fbf1e8;
+  --plate-mid: #f3f0ec;
+  --plate-bot: #e7f0f8;
+  --hue-1: rgba(255, 106, 48, 0.19);
+  --hue-2: rgba(251, 178, 68, 0.14);
+  --hue-3: rgba(34, 211, 238, 0.16);
+}
+
+.glass-plate[data-plate-hue="amber-sky"] {
+  --plate-top: #faf1e9;
+  --plate-mid: #f1f1f0;
+  --plate-bot: #e9eef8;
+  --hue-1: rgba(244, 118, 68, 0.16);
+  --hue-2: rgba(56, 189, 248, 0.14);
+  --hue-3: rgba(99, 102, 241, 0.13);
+}
+
+.glass-plate[data-plate-hue="thermal"] {
+  --plate-top: #fbf0e6;
+  --plate-mid: #f3efe9;
+  --plate-bot: #ebeef8;
+  --hue-1: rgba(249, 115, 22, 0.19);
+  --hue-2: rgba(251, 191, 36, 0.15);
+  --hue-3: rgba(99, 102, 241, 0.15);
+}
+
+.glass-plate[data-plate-hue="spectral"] {
+  --plate-top: #ebf7f2;
+  --plate-mid: #eef3f6;
+  --plate-bot: #f7efe9;
+  --hue-1: rgba(16, 185, 129, 0.17);
+  --hue-2: rgba(14, 165, 233, 0.17);
+  --hue-3: rgba(249, 115, 22, 0.14);
+}
+
+.glass-plate[data-plate-hue="rag"] {
+  --plate-top: #eaf1fb;
+  --plate-mid: #eef2f7;
+  --plate-bot: #f7efe9;
+  --hue-1: rgba(37, 99, 235, 0.17);
+  --hue-2: rgba(6, 182, 212, 0.16);
+  --hue-3: rgba(234, 88, 12, 0.14);
+}
+
+.glass-plate[data-plate-hue="trident"] {
+  --plate-top: #fbecef;
+  --plate-mid: #f4eff3;
+  --plate-bot: #eeeef9;
+  --hue-1: rgba(244, 63, 94, 0.16);
+  --hue-2: rgba(245, 158, 11, 0.14);
+  --hue-3: rgba(139, 92, 246, 0.15);
+}
+
+.glass-plate[data-plate-hue="market"] {
+  --plate-top: #eaf7f3;
+  --plate-mid: #edf2f8;
+  --plate-bot: #f6f1e8;
+  --hue-1: rgba(16, 185, 129, 0.17);
+  --hue-2: rgba(59, 130, 246, 0.16);
+  --hue-3: rgba(245, 158, 11, 0.13);
+}
+
+.glass-plate[data-plate-hue="aurora"] {
+  --plate-top: #f9f0e8;
+  --plate-mid: #eff2f6;
+  --plate-bot: #eaeff8;
+  --hue-1: rgba(234, 102, 48, 0.16);
+  --hue-2: rgba(20, 184, 166, 0.14);
+  --hue-3: rgba(99, 102, 241, 0.14);
+}
+
+/* Dark Mode per-plate gradient hue harmonies */
+:root[data-theme="dark"] .glass-plate {
+  --plate-top: #0c1222;
+  --plate-mid: #090e1b;
+  --plate-bot: #0d1020;
+  --hue-1: rgba(255, 98, 36, 0.22);
+  --hue-2: rgba(56, 189, 248, 0.18);
+  --hue-3: rgba(99, 102, 241, 0.18);
+}
+
+:root[data-theme="dark"] .glass-plate[data-plate-hue="thz"] {
+  --plate-top: #141222;
+  --plate-mid: #0a101e;
+  --plate-bot: #08131f;
+  --hue-1: rgba(255, 98, 36, 0.25);
+  --hue-2: rgba(251, 176, 58, 0.16);
+  --hue-3: rgba(34, 211, 238, 0.20);
+}
+
+:root[data-theme="dark"] .glass-plate[data-plate-hue="amber-sky"] {
+  --plate-top: #131222;
+  --plate-mid: #0a0f1d;
+  --plate-bot: #0a1324;
+  --hue-1: rgba(235, 106, 56, 0.21);
+  --hue-2: rgba(56, 189, 248, 0.18);
+  --hue-3: rgba(99, 102, 241, 0.18);
+}
+
+:root[data-theme="dark"] .glass-plate[data-plate-hue="thermal"] {
+  --plate-top: #161222;
+  --plate-mid: #0b0f1d;
+  --plate-bot: #0c1024;
+  --hue-1: rgba(249, 115, 22, 0.25);
+  --hue-2: rgba(251, 191, 36, 0.16);
+  --hue-3: rgba(99, 102, 241, 0.22);
+}
+
+:root[data-theme="dark"] .glass-plate[data-plate-hue="spectral"] {
+  --plate-top: #091a20;
+  --plate-mid: #09111e;
+  --plate-bot: #13111f;
+  --hue-1: rgba(16, 185, 129, 0.23);
+  --hue-2: rgba(14, 165, 233, 0.23);
+  --hue-3: rgba(249, 115, 22, 0.18);
+}
+
+:root[data-theme="dark"] .glass-plate[data-plate-hue="rag"] {
+  --plate-top: #0b162c;
+  --plate-mid: #09101f;
+  --plate-bot: #13111e;
+  --hue-1: rgba(37, 99, 235, 0.26);
+  --hue-2: rgba(6, 182, 212, 0.21);
+  --hue-3: rgba(234, 88, 12, 0.18);
+}
+
+:root[data-theme="dark"] .glass-plate[data-plate-hue="trident"] {
+  --plate-top: #191024;
+  --plate-mid: #0c0f1e;
+  --plate-bot: #111026;
+  --hue-1: rgba(244, 63, 94, 0.24);
+  --hue-2: rgba(245, 158, 11, 0.17);
+  --hue-3: rgba(139, 92, 246, 0.22);
+}
+
+:root[data-theme="dark"] .glass-plate[data-plate-hue="market"] {
+  --plate-top: #091a20;
+  --plate-mid: #091222;
+  --plate-bot: #12121e;
+  --hue-1: rgba(16, 185, 129, 0.24);
+  --hue-2: rgba(59, 130, 246, 0.22);
+  --hue-3: rgba(245, 158, 11, 0.16);
+}
+
+:root[data-theme="dark"] .glass-plate[data-plate-hue="aurora"] {
+  --plate-top: #141224;
+  --plate-mid: #0a1120;
+  --plate-bot: #091522;
+  --hue-1: rgba(235, 106, 56, 0.22);
+  --hue-2: rgba(20, 184, 166, 0.19);
+  --hue-3: rgba(99, 102, 241, 0.20);
 }
 
 /* Full-bleed architectural mineral optical grid (64px / 16px) */
@@ -102,14 +265,19 @@ html.shatter-ready .scroll-top-btn {
   pointer-events: none;
   z-index: 0;
   background-image:
-    linear-gradient(to right, rgba(20, 23, 29, 0.036) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(20, 23, 29, 0.036) 1px, transparent 1px),
-    linear-gradient(to right, rgba(20, 23, 29, 0.014) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(20, 23, 29, 0.014) 1px, transparent 1px);
+    linear-gradient(to right, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(to right, var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-minor) 1px, transparent 1px);
   background-size: 64px 64px, 64px 64px, 16px 16px, 16px 16px;
   background-position: top center;
+  transition: opacity 240ms var(--ease-out);
   -webkit-mask-image: radial-gradient(ellipse 96% 84% at 50% 42%, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.56) 66%, rgba(0, 0, 0, 0.18) 100%);
   mask-image: radial-gradient(ellipse 96% 84% at 50% 42%, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.56) 66%, rgba(0, 0, 0, 0.18) 100%);
+}
+
+body.grid-muted .glass-plate::before {
+  opacity: 0;
 }
 
 .glass-plate-inner {
@@ -129,7 +297,7 @@ html.shatter-ready .scroll-top-btn {
   padding: clamp(16px, 2.4vh, 32px) clamp(28px, 4.5vw, 72px);
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: rgba(20, 23, 29, 0.18) transparent;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
 .glass-plate-scroll::-webkit-scrollbar {
@@ -139,11 +307,11 @@ html.shatter-ready .scroll-top-btn {
   background: transparent;
 }
 .glass-plate-scroll::-webkit-scrollbar-thumb {
-  background: rgba(20, 23, 29, 0.16);
+  background: var(--scrollbar-thumb);
   border-radius: 999px;
 }
 .glass-plate-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(20, 23, 29, 0.28);
+  background: var(--scrollbar-thumb-hover);
 }
 
 /* State Machine Classes */
@@ -165,8 +333,6 @@ html.shatter-ready .scroll-top-btn {
   z-index: 2;
   visibility: visible;
   pointer-events: none;
-  transform: scale(var(--under-scale, 0.988));
-  opacity: var(--under-opacity, 1);
   transform-origin: 50% 50%;
 }
 
@@ -415,6 +581,20 @@ html.shatter-ready .glass-plate.is-hidden-for-shatter .section-head::after {
     inset 0 1px 0 rgba(255, 255, 255, 0.12),
     0 18px 40px rgba(15, 23, 42, 0.20),
     0 4px 12px rgba(16, 185, 129, 0.14);
+}
+
+:root[data-theme="dark"] [data-aura]::before {
+  opacity: 1;
+}
+
+:root[data-theme="dark"] [data-aura] .stage-frame,
+:root[data-theme="dark"] [data-aura] .scan-frame,
+:root[data-theme="dark"] [data-aura] .project-stage-frame {
+  border-color: rgba(226, 234, 248, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 22px 48px rgba(2, 6, 16, 0.56),
+    0 0 28px rgba(56, 189, 248, 0.10);
 }
 
 /* --------------------------------------------------------------------------
@@ -753,7 +933,7 @@ html.shatter-ready .glass-plate.is-hidden-for-shatter .section-head::after {
   justify-content: space-between;
   gap: 16px;
   padding: 0 clamp(28px, 4.5vw, 72px);
-  background: rgba(251, 250, 247, 0.96);
+  background: var(--chrome-bg);
   border-top: 1px solid var(--line);
 }
 
@@ -797,8 +977,8 @@ html.shatter-ready .glass-plate.is-hidden-for-shatter .section-head::after {
   height: 8px;
   padding: 0;
   border-radius: 999px;
-  border: 1px solid rgba(20, 23, 29, 0.22);
-  background: rgba(20, 23, 29, 0.14);
+  border: 1px solid var(--line-strong);
+  background: var(--line);
   cursor: pointer;
   transition:
     width 220ms var(--ease-out),
@@ -809,7 +989,7 @@ html.shatter-ready .glass-plate.is-hidden-for-shatter .section-head::after {
 
 .plate-dot:hover {
   border-color: var(--accent-ink);
-  background: rgba(200, 75, 28, 0.35);
+  background: var(--accent-soft);
 }
 
 .plate-dot:active {
@@ -852,8 +1032,8 @@ html.shatter-ready .glass-plate.is-hidden-for-shatter .section-head::after {
 .plate-turn-btn:hover:not(:disabled),
 #plate-prev-btn:hover:not(:disabled),
 #plate-next-btn:hover:not(:disabled) {
-  background: #f0ede5;
-  border-color: rgba(20, 23, 29, 0.26);
+  background: var(--paper-hover);
+  border-color: var(--line-hover);
 }
 
 .plate-turn-btn:active:not(:disabled),
@@ -1026,6 +1206,10 @@ html.shatter-ready .glass-plate.is-hidden-for-shatter .section-head::after {
   html.shatter-ready .glass-plate .pull-up-line {
     opacity: 1 !important;
     transform: none !important;
+    transition: none !important;
+  }
+
+  .glass-plate::before {
     transition: none !important;
   }
 

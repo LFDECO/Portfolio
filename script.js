@@ -5,6 +5,76 @@
   const prefersReducedMotion = () => reduceMotionQuery.matches;
   const reduceMotion = prefersReducedMotion();
 
+  // 0. Theme Controller (Light / Dark hue palette sync across header, Index switch & mobile menu)
+  const THEME_STORAGE_KEY = "sb_portfolio_theme_v1";
+  const themeMeta = document.getElementById("meta-theme-color");
+  const themeToggles = [...document.querySelectorAll("[data-theme-toggle]")];
+  const darkThemeSwitch = document.getElementById("dark-theme-switch");
+  let themeSwitchTimer = 0;
+
+  const getTheme = () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+
+  function syncThemeControls(theme) {
+    const isDark = theme === "dark";
+    if (themeMeta) {
+      themeMeta.setAttribute("content", isDark ? "#090d18" : "#f4efe8");
+    }
+    themeToggles.forEach(btn => {
+      btn.setAttribute("aria-pressed", String(isDark));
+      btn.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+      const labelEl = btn.querySelector("[data-theme-label]");
+      if (labelEl) {
+        labelEl.textContent = isDark ? "Light" : "Dark";
+      }
+    });
+    if (darkThemeSwitch) {
+      darkThemeSwitch.setAttribute("aria-checked", String(isDark));
+    }
+  }
+
+  function applyTheme(nextTheme, { persist = true, animate = false } = {}) {
+    const resolved = nextTheme === "dark" ? "dark" : "light";
+    if (animate && !prefersReducedMotion()) {
+      document.documentElement.classList.add("is-theme-switching");
+      if (themeSwitchTimer) clearTimeout(themeSwitchTimer);
+      themeSwitchTimer = setTimeout(() => {
+        document.documentElement.classList.remove("is-theme-switching");
+        themeSwitchTimer = 0;
+      }, 280);
+    }
+
+    document.documentElement.dataset.theme = resolved;
+    syncThemeControls(resolved);
+
+    if (persist) {
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, resolved);
+      } catch {
+        // Ignore storage restrictions
+      }
+    }
+
+    document.dispatchEvent(new CustomEvent("portfolio:theme-change", { detail: { theme: resolved } }));
+  }
+
+  syncThemeControls(getTheme());
+
+  themeToggles.forEach(btn => {
+    btn.addEventListener("click", () => {
+      const next = getTheme() === "dark" ? "light" : "dark";
+      applyTheme(next, { persist: true, animate: true });
+    });
+  });
+
+  document.addEventListener("switch:change", e => {
+    const targetId = e.detail?.id || e.target?.id;
+    if (targetId !== "dark-theme-switch") return;
+    const next = e.detail?.checked ? "dark" : "light";
+    if (next !== getTheme()) {
+      applyTheme(next, { persist: true, animate: true });
+    }
+  });
+
   // 1. Close mobile navigation drawer when a link is clicked (or Escape / outside click)
   const menu = document.querySelector("details.menu");
   if (menu) {

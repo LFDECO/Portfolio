@@ -7,21 +7,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
-  <meta name="theme-color" content="#f7f5f0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4efe8" id="meta-theme-color">
   <title>Siddhartha Bhaduri — Software &amp; Machine Learning</title>
   <meta name="description"
     content="Siddhartha Bhaduri — software developer and AI research intern at CSIR–CSIO working on machine learning, non-destructive terahertz computer vision, and software systems.">
   <link rel="icon" type="image/svg+xml"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='1' width='30' height='30' rx='6' fill='%23ffffff' stroke='%23c84b1c' stroke-opacity='0.6' stroke-width='1.5'/%3E%3Ctext x='16' y='21.5' text-anchor='middle' font-family='monospace' font-size='14' font-weight='500' fill='%2314171d'%3ESB%3C/text%3E%3C/svg%3E">
+  <script>
+    (() => {
+      let theme = "light";
+      try {
+        if (localStorage.getItem("sb_portfolio_theme_v1") === "dark") theme = "dark";
+      } catch {
+        // Ignore storage restrictions
+      }
+      document.documentElement.dataset.theme = theme;
+      const meta = document.getElementById("meta-theme-color");
+      if (meta) meta.setAttribute("content", theme === "dark" ? "#090d18" : "#f4efe8");
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
     href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=9">
-  <link rel="stylesheet" href="styles-motion.css?v=3">
-  <link rel="stylesheet" href="styles-shatter.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="styles-motion.css?v=4">
+  <link rel="stylesheet" href="styles-shatter.css?v=4">
 </head>
 
 <body>
@@ -48,11 +61,22 @@
             </button>
             <a href="assets/Siddhartha_Bhaduri_Resume.pdf" target="_blank" rel="noopener">Résumé (PDF)</a>
             <div class="origin-menu-switch-row">
+              <label for="dark-theme-switch">Dark mode</label>
+              <button type="button" role="switch" class="squash-switch" id="dark-theme-switch" aria-checked="false" data-squash-switch><span class="squash-knob"></span></button>
+            </div>
+            <div class="origin-menu-switch-row">
               <label for="bench-grid-switch">Optical grid</label>
               <button type="button" role="switch" class="squash-switch" id="bench-grid-switch" aria-checked="true" data-squash-switch><span class="squash-knob"></span></button>
             </div>
           </div>
         </div>
+        <button type="button" class="btn btn-quiet theme-toggle mono" id="theme-toggle" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false" title="Toggle light / dark theme">
+          <span class="theme-toggle-icons" aria-hidden="true">
+            <svg class="icon theme-icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77"/></svg>
+            <svg class="icon theme-icon-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg>
+          </span>
+          <span class="theme-toggle-label" data-theme-label>Dark</span>
+        </button>
         <a class="btn btn-quiet" href="mailto:sbhaduri2910@gmail.com" data-magnetic>Email me</a>
       </nav>
       <details class="menu">
@@ -67,6 +91,13 @@
           <a href="#projects">Projects</a>
           <a href="#record">Record</a>
           <a href="https://github.com/LFDECO" target="_blank" rel="noopener">GitHub</a>
+          <button type="button" class="menu-panel-action mono" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false">
+            <span data-theme-label>Dark</span>
+            <span class="theme-toggle-icons" aria-hidden="true">
+              <svg class="icon theme-icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77"/></svg>
+              <svg class="icon theme-icon-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg>
+            </span>
+          </button>
           <a href="mailto:sbhaduri2910@gmail.com">Email me</a>
         </div>
       </details>
@@ -80,7 +111,7 @@
         <canvas class="glass-shatter-canvas" id="glass-shatter-canvas" aria-hidden="true"></canvas>
 
         <!-- Plate 0: Hero -->
-        <section class="glass-plate" id="hero-sheet" data-plate-index="0" data-nav-section="top" data-plate-title="Siddhartha Bhaduri">
+        <section class="glass-plate" id="hero-sheet" data-plate-index="0" data-plate-hue="thz" data-nav-section="top" data-plate-title="Siddhartha Bhaduri">
           <div class="glass-plate-inner">
             <div class="glass-plate-scroll">
               <div class="hero wrap">
@@ -133,7 +164,7 @@
         </section>
 
         <!-- Plate 1: About & Focus -->
-        <section class="glass-plate" id="about" data-plate-index="1" data-nav-section="about" data-plate-title="About &amp; Focus">
+        <section class="glass-plate" id="about" data-plate-index="1" data-plate-hue="amber-sky" data-nav-section="about" data-plate-title="About &amp; Focus">
           <div class="glass-plate-inner">
             <div class="glass-plate-scroll">
               <div class="wrap">
@@ -214,7 +245,7 @@
         </section>
 
         <!-- Plate 2: Recent Activity (shown only when recent updates exist) -->
-        <section class="glass-plate" id="activity" data-plate-index="2" data-nav-section="about" data-plate-title="Recent Activity" hidden aria-live="polite">
+        <section class="glass-plate" id="activity" data-plate-index="2" data-plate-hue="amber-sky" data-nav-section="about" data-plate-title="Recent Activity" hidden aria-live="polite">
           <div class="glass-plate-inner">
             <div class="glass-plate-scroll">
               <div class="wrap">
@@ -228,7 +259,7 @@
         </section>
 
         <!-- Plate 3: Research · Terahertz NDE -->
-        <section class="glass-plate" id="research" data-plate-index="3" data-nav-section="research" data-plate-title="Research · Terahertz NDE">
+        <section class="glass-plate" id="research" data-plate-index="3" data-plate-hue="thermal" data-nav-section="research" data-plate-title="Research · Terahertz NDE">
           <div class="glass-plate-inner">
             <div class="glass-plate-scroll">
               <div class="wrap">
@@ -248,9 +279,10 @@
                       <p class="role">AI Research Intern – Terahertz (THz) Imaging &amp; Computer Vision</p>
                     </div>
                     <p>
-                      Developing a decoupled multi-stage AI pipeline that finds subsurface defects in FDM
-                      3D-printed polymers from single-pixel raster THz reflection scans at 350 GHz and 500 GHz,
-                      46 × 46 px at 1 mm per pixel resolution.
+                      Built a standalone Terahertz (0.135–0.450 THz) non-destructive testing pipeline in
+                      PyTorch and OpenCV with multi-cohort CSV ingestion, flare masking, and percentile
+                      scaling into 3-channel inputs (amplitude, DoG, Sobel) for real polymer C-scans and
+                      industrial defect inspection.
                     </p>
 
                     <figure class="scan thz-figure" id="thz-figure" data-aura="thermal"
@@ -282,32 +314,33 @@
 
                     <dl class="figures">
                       <div>
-                        <dt>AUROC</dt>
-                        <dd>0.992</dd>
+                        <dt>Defects localized</dt>
+                        <dd>7/9 <small>15 C-scans</small></dd>
+                      </div>
+                      <div>
+                        <dt>Held-out accuracy</dt>
+                        <dd>87.5<small>% (7/8)</small></dd>
                       </div>
                       <div>
                         <dt>Average precision</dt>
-                        <dd>1.00</dd>
+                        <dd>0.443</dd>
                       </div>
                       <div>
-                        <dt>Localization error</dt>
-                        <dd>1.0 <small>mm</small></dd>
-                      </div>
-                      <div>
-                        <dt>Defect CNR</dt>
-                        <dd>5.3 <span class="arrow">→</span> 8.2</dd>
+                        <dt>Metrology suite</dt>
+                        <dd>8/8 <small>unittest</small></dd>
                       </div>
                     </dl>
                     <ul class="points">
-                      <li>Physics-aware preprocessing and dual-frequency fusion: edge-artifact masking, cross-band registration
-                        and interior-median scale normalization</li>
-                      <li>Leave-one-scan-out benchmark of blind-defect segmentation across U-Net, XGBoost and unsupervised
-                        patch-memory anomaly detectors, with 1.0 mm localization under a 3–4 mm beam diffraction limit</li>
-                      <li>Adapting DeepLabV3+ to low-resolution THz grids with output stride 8, compact ASPP dilation rates (1, 2,
-                        4), Focal + Dice loss and beam-deconvolution post-processing, plus dual-band ratio features for material
-                        and infill classification</li>
+                      <li>Multi-cohort CSV ingestion, flare masking, and percentile scaling into 3-channel inputs
+                        (amplitude, DoG, Sobel) across 0.135–0.450 THz scans</li>
+                      <li>Adapted DeepLabV3+ (ResNet-18, stride 8, ASPP rates 1, 2, 4, Focal + Dice loss) against a
+                        U-Net baseline under Leave-One-Scan-Out evaluation across 15 real CSIR-CSIO polymer C-scans
+                        and 24 industrial defect images (blowhole, crack, break, free)</li>
+                      <li>OpenCV metrology outputting PASS/FAIL inspection JSON reports with (X, Y) mm centroids and
+                        beam-deconvolved diameters, backed by an 8/8 passing unittest suite and automated diagnostic
+                        figures</li>
                     </ul>
-                    <p class="stack">PyTorch, SciPy, XGBoost, DeepLabV3+</p>
+                    <p class="stack">PyTorch, OpenCV, DeepLabV3+, SciPy, unittest</p>
                   </div>
                 </article>
               </div>
@@ -316,7 +349,7 @@
         </section>
 
         <!-- Plate 4: Research · SpectralAdapter -->
-        <section class="glass-plate" id="research-spectral" data-plate-index="4" data-nav-section="research" data-plate-title="Research · SpectralAdapter">
+        <section class="glass-plate" id="research-spectral" data-plate-index="4" data-plate-hue="spectral" data-nav-section="research" data-plate-title="Research · SpectralAdapter">
           <div class="glass-plate-inner">
             <div class="glass-plate-scroll">
               <div class="wrap">
@@ -416,7 +449,7 @@
         </section>
 
         <!-- Plate 5: Projects · RAG From Scratch -->
-        <section class="glass-plate" id="projects" data-plate-index="5" data-nav-section="projects" data-plate-title="Projects · RAG From Scratch">
+        <section class="glass-plate" id="projects" data-plate-index="5" data-plate-hue="rag" data-nav-section="projects" data-plate-title="Projects · RAG From Scratch">
           <div class="glass-plate-inner">
             <div class="glass-plate-scroll">
               <div class="wrap">
@@ -472,7 +505,7 @@
         </section>
 
         <!-- Plate 6: Projects · TRIDENT -->
-        <section class="glass-plate" id="project-trident" data-plate-index="6" data-nav-section="projects" data-plate-title="Projects · TRIDENT">
+        <section class="glass-plate" id="project-trident" data-plate-index="6" data-plate-hue="trident" data-nav-section="projects" data-plate-title="Projects · TRIDENT">
           <div class="glass-plate-inner">
             <div class="glass-plate-scroll">
               <div class="wrap">
@@ -530,7 +563,7 @@
         </section>
 
         <!-- Plate 7: Projects · Portfolio.Ai -->
-        <section class="glass-plate" id="project-market" data-plate-index="7" data-nav-section="projects" data-plate-title="Projects · Portfolio.Ai">
+        <section class="glass-plate" id="project-market" data-plate-index="7" data-plate-hue="market" data-nav-section="projects" data-plate-title="Projects · Portfolio.Ai">
           <div class="glass-plate-inner">
             <div class="glass-plate-scroll">
               <div class="wrap">
@@ -586,7 +619,7 @@
         </section>
 
         <!-- Plate 8: Record & Rating -->
-        <section class="glass-plate" id="record" data-plate-index="8" data-nav-section="record" data-plate-title="Record &amp; Rating">
+        <section class="glass-plate" id="record" data-plate-index="8" data-plate-hue="aurora" data-nav-section="record" data-plate-title="Record &amp; Rating">
           <div class="glass-plate-inner">
             <div class="glass-plate-scroll">
               <div class="wrap">
@@ -663,7 +696,7 @@
         </section>
 
         <!-- Plate 9: Contact -->
-        <section class="glass-plate" id="contact" data-plate-index="9" data-nav-section="contact" data-plate-title="Contact">
+        <section class="glass-plate" id="contact" data-plate-index="9" data-plate-hue="thz" data-nav-section="contact" data-plate-title="Contact">
           <div class="glass-plate-inner">
             <div class="glass-plate-scroll">
               <div class="wrap contact contact-folio">
@@ -725,12 +758,12 @@
       <path d="M12 19V5M6 11l6-6 6 6" />
     </svg><span>Top</span></button>
 
-  <script src="script.js?v=8"></script>
+  <script src="script.js?v=9"></script>
   <script type="module" src="js/scene-hero.js"></script>
   <script type="module" src="js/scene-research.js"></script>
   <script type="module" src="js/ui-physics.js"></script>
   <script type="module" src="js/scene-projects.js"></script>
-  <script type="module" src="js/glass-shatter.js?v=3"></script>
+  <script type="module" src="js/glass-shatter.js?v=4"></script>
 </body>
 
 </html>
